@@ -116,9 +116,35 @@
 
 .admin-owner-picker {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 0.75rem;
+  grid-template-columns: minmax(14rem, 18rem) minmax(16rem, 24rem);
+  gap: 1.25rem 2rem;
   align-items: end;
+  margin: 1rem 0 1.25rem;
+}
+
+.admin-owner-picker label {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.admin-owner-picker input,
+.admin-owner-picker select,
+.admin-table input,
+.admin-table select,
+.admin-table textarea {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.admin-table textarea {
+  min-height: 4.5rem;
 }
 
 @media (max-width: 640px) {

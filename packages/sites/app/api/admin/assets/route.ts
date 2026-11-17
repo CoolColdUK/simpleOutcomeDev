@@ -1,28 +1,52 @@
+import {nextSiteAssetName, siteAssetPendingDescription} from '@so/model';
 import {NextResponse} from 'next/server';
-import {adminApiDenied, requireAdminApi} from '@/lib/admin/requireAdminApi';
-import {createStorageSiteAsset, listDbSiteAssets, updateDbSiteAsset} from '@/lib/admin/siteAssetAccess';
+import {assetOwnerDenied, requireAssetOwner} from '@/lib/admin/assetOwner';
+import {createStorageSiteAsset, listDbSiteAssets, updateDbSiteAsset, type SiteAssetRecord} from '@/lib/admin/siteAssetAccess';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+interface UploadBatch {
+  readonly assets: readonly SiteAssetRecord[];
+  readonly errors: readonly string[];
+  readonly taken: readonly string[];
+}
 
-function ownerIdFrom(value: string | null): string | undefined {
-  if (value === null || !UUID.test(value)) {
-    return undefined;
+async function uploadFiles(ownerId: string, visibility: string, files: readonly File[], taken: readonly string[]): Promise<UploadBatch> {
+  const [file, ...rest] = files;
+  if (file === undefined) {
+    return {assets: [], errors: [], taken};
   }
-  return value;
+  const uploaded = await uploadOne(ownerId, visibility, file, taken);
+  const later = await uploadFiles(ownerId, visibility, rest, uploaded.taken);
+  return {
+    assets: [...uploaded.assets, ...later.assets],
+    errors: [...uploaded.errors, ...later.errors],
+    taken: later.taken,
+  };
+}
+
+async function uploadOne(ownerId: string, visibility: string, file: File, taken: readonly string[]): Promise<UploadBatch> {
+  try {
+    const asset = await createStorageSiteAsset({
+      ownerId,
+      name: nextSiteAssetName(file.name, taken),
+      description: siteAssetPendingDescription(file.name),
+      visibility,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+    return {assets: [asset], errors: [], taken: [...taken, asset.name]};
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not upload';
+    return {assets: [], errors: [`${file.name}: ${message}`], taken};
+  }
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireAdminApi();
-  if (adminApiDenied(auth)) {
+  const auth = await requireAssetOwner(new URL(request.url).searchParams.get('ownerId'));
+  if (assetOwnerDenied(auth)) {
     return auth;
   }
-  const ownerId = ownerIdFrom(new URL(request.url).searchParams.get('ownerId'));
-  if (ownerId === undefined) {
-    return NextResponse.json({error: 'Choose a client'}, {status: 400});
-  }
   try {
-    const assets = await listDbSiteAssets(ownerId);
-    return NextResponse.json({assets});
+    const assets = await listDbSiteAssets(auth.ownerId);
+    return NextResponse.json({assets, ownerId: auth.ownerId});
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not list assets';
     return NextResponse.json({error: message}, {status: 400});
@@ -30,49 +54,38 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = await requireAdminApi();
-  if (adminApiDenied(auth)) {
+  const form = await request.formData();
+  const requested = typeof form.get('ownerId') === 'string' ? String(form.get('ownerId')) : null;
+  const auth = await requireAssetOwner(requested);
+  if (assetOwnerDenied(auth)) {
     return auth;
   }
-  const form = await request.formData();
-  const ownerId = ownerIdFrom(typeof form.get('ownerId') === 'string' ? String(form.get('ownerId')) : null);
-  const file = form.get('file');
-  const nameField = form.get('name');
-  const description = form.get('description');
   const visibility = form.get('visibility');
-  if (ownerId === undefined || !(file instanceof File) || typeof description !== 'string' || typeof visibility !== 'string') {
-    return NextResponse.json({error: 'Choose a client, a file, a description, and private or public'}, {status: 400});
+  const files = form.getAll('files').filter((item): item is File => item instanceof File && item.size > 0);
+  if (typeof visibility !== 'string' || files.length === 0) {
+    return NextResponse.json({error: 'Choose one or more files, and private or public'}, {status: 400});
   }
-  const name = typeof nameField === 'string' && nameField.trim().length > 0 ? nameField : file.name;
-  try {
-    const asset = await createStorageSiteAsset({
-      ownerId,
-      name,
-      description,
-      visibility,
-      bytes: new Uint8Array(await file.arrayBuffer()),
-    });
-    return NextResponse.json({asset});
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not upload the asset';
-    return NextResponse.json({error: message}, {status: 400});
+  const existing = await listDbSiteAssets(auth.ownerId);
+  const batch = await uploadFiles(auth.ownerId, visibility, files, existing.map((asset) => asset.name));
+  if (batch.assets.length === 0) {
+    return NextResponse.json({error: batch.errors[0] ?? 'Could not upload the files'}, {status: 400});
   }
+  return NextResponse.json({assets: batch.assets, errors: batch.errors});
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  const auth = await requireAdminApi();
-  if (adminApiDenied(auth)) {
-    return auth;
-  }
   const body = (await request.json().catch(() => undefined)) as
     | {ownerId?: string; name?: string; nextName?: string; description?: string; visibility?: string}
     | undefined;
-  const ownerId = ownerIdFrom(body?.ownerId ?? null);
-  if (ownerId === undefined || typeof body?.name !== 'string') {
-    return NextResponse.json({error: 'Choose a client and an asset'}, {status: 400});
+  const auth = await requireAssetOwner(body?.ownerId ?? null);
+  if (assetOwnerDenied(auth)) {
+    return auth;
+  }
+  if (typeof body?.name !== 'string') {
+    return NextResponse.json({error: 'Choose an asset'}, {status: 400});
   }
   try {
-    const asset = await updateDbSiteAsset(ownerId, body.name, {
+    const asset = await updateDbSiteAsset(auth.ownerId, body.name, {
       nextName: typeof body.nextName === 'string' ? body.nextName : undefined,
       description: typeof body.description === 'string' ? body.description : undefined,
       visibility: typeof body.visibility === 'string' ? body.visibility : undefined,

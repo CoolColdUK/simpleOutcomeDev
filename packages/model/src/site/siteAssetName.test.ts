@@ -1,4 +1,13 @@
-import {parseSiteAssetDescription, parseSiteAssetName, parseSiteAssetVisibility, siteAssetContentType, siteAssetPath} from './siteAssetName';
+import {
+  nextSiteAssetName,
+  parseSiteAssetDescription,
+  parseSiteAssetName,
+  parseSiteAssetVisibility,
+  siteAssetContentType,
+  siteAssetNeedsDescription,
+  siteAssetPath,
+  siteAssetPendingDescription,
+} from './siteAssetName';
 
 describe('site asset names', () => {
   it('keeps a lowercase seo file name', () => {
@@ -17,5 +26,11 @@ describe('site asset names', () => {
     expect(parseSiteAssetVisibility('Public')).toBe('public');
     expect(() => parseSiteAssetDescription('   ')).toThrow(/500/);
     expect(() => parseSiteAssetVisibility('shared')).toThrow(/private or public/);
+  });
+
+  it('keeps a second upload when the seo name is taken', () => {
+    expect(nextSiteAssetName('Gel Nails.jpg', [])).toBe('gel-nails.jpg');
+    expect(nextSiteAssetName('gel-nails.jpg', ['gel-nails.jpg'])).toBe('gel-nails-2.jpg');
+    expect(siteAssetNeedsDescription(siteAssetPendingDescription('IMG_2201.JPG'))).toBe(true);
   });
 });

@@ -49,6 +49,35 @@ export function parseSiteAssetDescription(value: string): string {
   return description;
 }
 
+export function siteAssetPendingDescription(originalName: string): string {
+  const clipped = originalName.trim().replace(/\s+/g, ' ').slice(0, 80);
+  const label = clipped.length === 0 ? 'upload' : clipped;
+  return parseSiteAssetDescription(`Awaiting a description. Original file: ${label}`);
+}
+
+export function siteAssetNeedsDescription(description: string): boolean {
+  return description.startsWith('Awaiting a description.');
+}
+
+export function nextSiteAssetName(name: string, taken: readonly string[]): string {
+  const parsed = parseSiteAssetName(name);
+  const dot = parsed.lastIndexOf('.');
+  const stem = parsed.slice(0, dot);
+  const extension = parsed.slice(dot);
+  const candidate = taken.includes(parsed) ? undefined : parsed;
+  const numbered = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((index) => {
+    const suffix = `-${index}`;
+    const room = 80 - extension.length - suffix.length;
+    const base = stem.slice(0, Math.max(1, room)).replace(/-+$/, '');
+    return `${base}${suffix}${extension}`;
+  });
+  const free = [candidate, ...numbered].find((item) => item !== undefined && !taken.includes(item));
+  if (free === undefined) {
+    throw new Error('Too many files already use that name');
+  }
+  return parseSiteAssetName(free);
+}
+
 export function parseSiteAssetVisibility(value: string): SiteAssetVisibility {
   const visibility = value.trim().toLowerCase();
   if (visibility === 'private' || visibility === 'public') {

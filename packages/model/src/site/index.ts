@@ -8,9 +8,12 @@ export {siteSectionSchema, type SiteSection} from './siteSectionSchema';
 export {siteThemeSchema, type SiteTheme} from './siteThemeSchema';
 export {type SiteMedia} from './siteMediaSchema';
 export {
+  nextSiteAssetName,
   parseSiteAssetDescription,
   parseSiteAssetName,
   parseSiteAssetVisibility,
+  siteAssetNeedsDescription,
+  siteAssetPendingDescription,
   siteAssetContentType,
   siteAssetPath,
   SITE_ASSET_EXTENSIONS,

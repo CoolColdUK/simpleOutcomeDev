@@ -14,7 +14,7 @@ export const SITE_ASSET_MCP_TOOLS = [
   {
     name: 'sites_list_assets',
     description:
-      'List one client’s files. Read description and visibility first. Download a file only when the description is not enough. A public asset includes path /assets/{name} and can be used on the website. A private asset is a contract or gathered notes and must stay off the website.',
+      'List one client’s files. Read description and visibility first. A description that starts with "Awaiting a description" still needs a real description and, when useful, a rename via sites_rename_asset and sites_update_asset. Download a file only for that first pass. A public asset includes path /assets/{name} and can be used on the website. A private asset stays off the website.',
     inputSchema: {
       type: 'object',
       properties: {ownerEmail: {type: 'string'}},

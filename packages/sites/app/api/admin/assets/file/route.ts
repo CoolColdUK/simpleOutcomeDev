@@ -1,22 +1,19 @@
 import {NextResponse} from 'next/server';
-import {adminApiDenied, requireAdminApi} from '@/lib/admin/requireAdminApi';
+import {assetOwnerDenied, requireAssetOwner} from '@/lib/admin/assetOwner';
 import {copySiteAssetBytes, getDbSiteAsset, readStorageSiteAsset} from '@/lib/admin/siteAssetAccess';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireAdminApi();
-  if (adminApiDenied(auth)) {
+  const url = new URL(request.url);
+  const auth = await requireAssetOwner(url.searchParams.get('ownerId'));
+  if (assetOwnerDenied(auth)) {
     return auth;
   }
-  const url = new URL(request.url);
-  const ownerId = url.searchParams.get('ownerId') ?? '';
   const name = url.searchParams.get('name') ?? '';
-  if (!UUID.test(ownerId) || name.length === 0) {
-    return NextResponse.json({error: 'Choose a client and an asset'}, {status: 400});
+  if (name.length === 0) {
+    return NextResponse.json({error: 'Choose an asset'}, {status: 400});
   }
   try {
-    const asset = await getDbSiteAsset(ownerId, name);
+    const asset = await getDbSiteAsset(auth.ownerId, name);
     if (asset === undefined) {
       return NextResponse.json({error: 'Asset not found'}, {status: 404});
     }
