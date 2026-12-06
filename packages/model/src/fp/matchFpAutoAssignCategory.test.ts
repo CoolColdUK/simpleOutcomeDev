@@ -56,6 +56,21 @@ describe('matchFpAutoAssignCategory', () => {
     ).toBe('c1');
   });
 
+  it('treats special characters such as asterisk as literal contains text', () => {
+    expect(
+      matchFpAutoAssignCategory(
+        {description: 'COFFEE * BAKERY', recipient: '', amount: -4},
+        [{id: 'c1', filters: ['DESCRIPTION=*']}],
+      ),
+    ).toBe('c1');
+    expect(
+      matchFpAutoAssignCategory(
+        {description: 'COFFEE BAKERY', recipient: '', amount: -4},
+        [{id: 'c1', filters: ['DESCRIPTION=*']}],
+      ),
+    ).toBeUndefined();
+  });
+
   it('leaves uncategorised when two categories match', () => {
     expect(
       matchFpAutoAssignCategory(tx, [
