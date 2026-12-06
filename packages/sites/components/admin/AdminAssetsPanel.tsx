@@ -24,6 +24,11 @@ interface AssetDraft {
   readonly visibility: 'private' | 'public';
 }
 
+interface AssetLoadResult {
+  readonly assets: AssetRow[];
+  readonly error?: string;
+}
+
 export default function AdminAssetsPanel({admin, ownerId: signedInOwnerId}: {admin: boolean; ownerId: string}) {
   const [ownerFilter, setOwnerFilter] = useState('');
   const [ownerId, setOwnerId] = useState(admin ? '' : signedInOwnerId);
@@ -60,24 +65,43 @@ export default function AdminAssetsPanel({admin, ownerId: signedInOwnerId}: {adm
     return () => window.clearTimeout(handle);
   }, [admin, ownerFilter]);
 
-  async function loadAssets(nextOwnerId: string): Promise<void> {
+  async function fetchAssets(nextOwnerId: string): Promise<AssetLoadResult> {
     if (nextOwnerId.length === 0) {
-      setAssets([]);
-      return;
+      return {assets: []};
     }
     const response = await fetch(`/api/admin/assets?ownerId=${nextOwnerId}`);
     const payload = (await response.json().catch(() => ({}))) as {assets?: AssetRow[]; error?: string};
     if (!response.ok) {
-      setError(payload.error ?? 'Could not list assets');
-      setAssets([]);
-      return;
+      return {assets: [], error: payload.error ?? 'Could not list assets'};
     }
-    setAssets(payload.assets ?? []);
+    return {assets: payload.assets ?? []};
+  }
+
+  async function loadAssets(nextOwnerId: string): Promise<void> {
+    const result = await fetchAssets(nextOwnerId);
+    setAssets(result.assets);
+    if (result.error !== undefined) {
+      setError(result.error);
+    }
   }
 
   useEffect(() => {
-    void loadAssets(ownerId);
+    let ignore = false;
+    void fetchAssets(ownerId).then((result) => {
+      if (ignore) {
+        return;
+      }
+      setAssets(result.assets);
+      if (result.error !== undefined) {
+        setError(result.error);
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [ownerId]);
+
+  const visibleAssets = ownerId.length === 0 ? [] : assets;
 
   return (
     <section>
@@ -106,7 +130,7 @@ export default function AdminAssetsPanel({admin, ownerId: signedInOwnerId}: {adm
           </div>
         ) : null}
         {error ? <p className="admin-error">{error}</p> : null}
-        {assets.length === 0 ? <p className="admin-muted">No files yet.</p> : null}
+        {visibleAssets.length === 0 ? <p className="admin-muted">No files yet.</p> : null}
         <table className="admin-table">
           <thead>
             <tr>
@@ -117,7 +141,7 @@ export default function AdminAssetsPanel({admin, ownerId: signedInOwnerId}: {adm
             </tr>
           </thead>
           <tbody>
-            {assets.map((asset) => {
+            {visibleAssets.map((asset) => {
               const draft = drafts[asset.name] ?? {name: asset.name, description: asset.description, visibility: asset.visibility};
               return (
                 <tr key={asset.name}>
