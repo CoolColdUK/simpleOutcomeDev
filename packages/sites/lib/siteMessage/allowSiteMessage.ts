@@ -84,7 +84,14 @@ async function takeUpstash(url: string, token: string, key: string): Promise<num
 
 export type SiteMessageLimit = 'allow' | 'limit' | 'unavailable';
 
+function siteMessageRateLimitEnabled(): boolean {
+  return process.env.SITES_MESSAGE_RATE_LIMIT_ENABLED === 'true';
+}
+
 export async function peekSiteMessage(siteKey: string, ip: string): Promise<SiteMessageLimit> {
+  if (!siteMessageRateLimitEnabled()) {
+    return 'allow';
+  }
   const config = upstashConfig();
   if (config === undefined) {
     const hash = hashSiteMessageIp(ip, 'local-dev');
@@ -106,6 +113,9 @@ export async function peekSiteMessage(siteKey: string, ip: string): Promise<Site
 }
 
 export async function allowSiteMessage(siteKey: string, ip: string): Promise<SiteMessageLimit> {
+  if (!siteMessageRateLimitEnabled()) {
+    return 'allow';
+  }
   const config = upstashConfig();
   if (config === undefined) {
     const hash = hashSiteMessageIp(ip, 'local-dev');

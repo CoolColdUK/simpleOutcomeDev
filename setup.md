@@ -75,9 +75,10 @@ Admins create a key under **API keys**. Call `https://admin.simpleoutcome.dev/ap
 | `SUPABASE_SECRET_KEY` | Required for admin, drafts, published custom domains, and live enquiries. Server only. | GitHub secret `SUPABASE_SECRET_KEY_PROD`. Written into the build env and passed to that deployment as `SUPABASE_SECRET_KEY`. |
 | `RESEND_API_KEY` | Empty: submit returns “This form is not available right now.” after Turnstile passes. | GitHub secret. Written into the build env and passed to that deployment. |
 | `TURNSTILE_SECRET_KEY` | Empty is a configuration error once a token is posted. Server only. | GitHub secret. Written into the build env and passed to that deployment. |
-| `UPSTASH_REDIS_REST_URL` | Leave all three rate-limit values empty to use the in-memory limit (5 per IP and 30 per site each hour, lost on restart). | GitHub variable. Written into the build env and passed to that deployment. |
-| `UPSTASH_REDIS_REST_TOKEN` | Set together with the URL and the pepper, or leave all three empty. A partial set fails closed. | GitHub secret. Written into the build env and passed to that deployment. |
-| `SITES_IP_HASH_PEPPER` | Same. Any non-empty string is enough locally. | GitHub secret. Written into the build env and passed to that deployment. |
+| `SITES_MESSAGE_RATE_LIMIT_ENABLED` | Defaults to `false`; rate limiting is disabled. Set to `true` in both workflows to enable Upstash limits. | Set directly in the Staging and Production workflow sites-deploy steps. |
+| `UPSTASH_REDIS_REST_URL` | Required only when rate limiting is enabled. | GitHub variable. Passed to the sites deployment only when enabled. |
+| `UPSTASH_REDIS_REST_TOKEN` | Required only when rate limiting is enabled. | GitHub secret. Passed to the sites deployment only when enabled. |
+| `SITES_IP_HASH_PEPPER` | Required only when rate limiting is enabled. | GitHub secret. Passed to the sites deployment only when enabled. |
 
 Resend must accept `Website enquiry via Simple Outcome <info@simpleoutcome.dev>`. Verify `info@simpleoutcome.dev` on the domain `simpleoutcome.dev` in Resend before a real send.
 
@@ -157,9 +158,9 @@ Staging is **Actions → Staging**. It does not bump a version or publish a GitH
 | Variable | `NEXT_PUBLIC_SITES_SALES_EMAIL` | Sites. Optional. Shared by production and staging. |
 | Secret | `RESEND_API_KEY` | Sites and the main app contact form. Shared by production and staging. |
 | Secret | `TURNSTILE_SECRET_KEY` | Sites and the main app contact form. Shared by production and staging. |
-| Variable | `UPSTASH_REDIS_REST_URL` | Sites. Shared by production and staging. |
-| Secret | `UPSTASH_REDIS_REST_TOKEN` | Sites. Shared by production and staging. |
-| Secret | `SITES_IP_HASH_PEPPER` | Sites. Shared by production and staging. |
+| Variable | `UPSTASH_REDIS_REST_URL` | Sites rate limiting, only if enabled. Shared by production and staging. |
+| Secret | `UPSTASH_REDIS_REST_TOKEN` | Sites rate limiting, only if enabled. Shared by production and staging. |
+| Secret | `SITES_IP_HASH_PEPPER` | Sites rate limiting, only if enabled. Shared by production and staging. |
 
 A GitHub name with no `_PROD` or `_STAGE` suffix is shared by production and staging. Suffixed names are mapped to the unsuffixed name the app reads. Add the staging hostnames on the Turnstile widget. Set these on GitHub only.
 
