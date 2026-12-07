@@ -30,13 +30,13 @@
   "types": "dist/index.d.mts",
   "sideEffects": false,
   "dependencies": {
-    "tsdown": "^0.23.7",
-    "valibot": "^1.5.0"
+    "tsdown": "^0.23.8",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@coolcolduk/jest-config": "^6",
     "@coolcolduk/ts-config": "^6",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^6"
   },
   "engines": {
