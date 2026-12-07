@@ -75,7 +75,7 @@ Admins create a key under **API keys**. Call `https://admin.simpleoutcome.dev/ap
 | `SUPABASE_SECRET_KEY` | Required for admin, drafts, published custom domains, and live enquiries. Server only. | GitHub secret `SUPABASE_SECRET_KEY_PROD`. Written into the build env and passed to that deployment as `SUPABASE_SECRET_KEY`. |
 | `RESEND_API_KEY` | Empty: submit returns “This form is not available right now.” after Turnstile passes. | GitHub secret. Written into the build env and passed to that deployment. |
 | `TURNSTILE_SECRET_KEY` | Empty is a configuration error once a token is posted. Server only. | GitHub secret. Written into the build env and passed to that deployment. |
-| `SITES_MESSAGE_RATE_LIMIT_ENABLED` | Defaults to `false`; rate limiting is disabled. Set to `true` in both workflows to enable Upstash limits. | Set directly in the Staging and Production workflow sites-deploy steps. |
+| `SITES_MESSAGE_RATE_LIMIT_ENABLED` | Defaults to `false`; rate limiting is disabled. Set to `true` in both workflows to enable Upstash limits (5 per IP and 30 per site per hour). | Set directly in the Staging and Production workflow sites-deploy steps. |
 | `UPSTASH_REDIS_REST_URL` | Required only when rate limiting is enabled. | GitHub variable. Passed to the sites deployment only when enabled. |
 | `UPSTASH_REDIS_REST_TOKEN` | Required only when rate limiting is enabled. | GitHub secret. Passed to the sites deployment only when enabled. |
 | `SITES_IP_HASH_PEPPER` | Required only when rate limiting is enabled. | GitHub secret. Passed to the sites deployment only when enabled. |

@@ -159,7 +159,7 @@ The existing panel keeps the £450 setup and £39/month lines. The contact contr
 - Honeypot: a field named `company_website`, visually off-screen, not `type="hidden"`. Filled means pretend success.
 - Cloudflare Turnstile. The site key is public (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). The secret stays on the server. Verify before send.
 - Length limits are in the valibot schema above.
-- Rate limit without a message table. Recommended approach: **Upstash Redis**, called with `fetch` (REST), no SDK. A key per site and hashed IP, and a key per site, each with a one-hour TTL. Limits stay 5 per IP-hash per site per hour and 30 per site per hour. The value stored is a counter, not the message, the name, or the email. The IP is hashed with `SITES_IP_HASH_PEPPER` before it is used in the key. This works across Vercel serverless isolates. An in-memory counter does not: a new isolate starts at zero, so it is only a local-dev fallback when the Upstash env is unset. Vercel KV is the same Redis product; calling Upstash directly avoids a Vercel paid upgrade. This choice is an open question.
+- Optional rate limit without a message table. It is disabled by default in Staging and Production through `SITES_MESSAGE_RATE_LIMIT_ENABLED`; setting it to `true` in the workflow enables **Upstash Redis**, called with `fetch` (REST), no SDK. A key per site and hashed IP, and a key per site, each with a one-hour TTL. Limits stay 5 per IP-hash per site per hour and 30 per site per hour. The value stored is a counter, not the message, the name, or the email. The IP is hashed with `SITES_IP_HASH_PEPPER` before it is used in the key. This works across Vercel serverless isolates. Local dev can use an in-memory counter when the flag is enabled but Upstash env is unset. Vercel KV is the same Redis product; calling Upstash directly avoids a Vercel paid upgrade.
 - No keyword filter in v1.
 
 ---
@@ -202,9 +202,10 @@ Same pattern as Sites production: `vercel pull`, then overwrite keys in `.vercel
 | `RESEND_API_KEY` | New secret | Server only | Yes |
 | `TURNSTILE_SECRET_KEY` | New secret | Server only | Yes |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | New variable | Inlined in the browser widget | Yes |
-| `UPSTASH_REDIS_REST_URL` | New secret | Server only | Only if the Upstash rate limit is accepted |
-| `UPSTASH_REDIS_REST_TOKEN` | New secret | Server only | Only if the Upstash rate limit is accepted |
-| `SITES_IP_HASH_PEPPER` | New secret | Server only | Only if the Upstash rate limit is accepted |
+| `SITES_MESSAGE_RATE_LIMIT_ENABLED` | Workflow env | Server only | `false` by default; set `true` to enable rate limiting |
+| `UPSTASH_REDIS_REST_URL` | GitHub variable | Server only | Only when rate limiting is enabled |
+| `UPSTASH_REDIS_REST_TOKEN` | GitHub secret | Server only | Only when rate limiting is enabled |
+| `SITES_IP_HASH_PEPPER` | GitHub secret | Server only | Only when rate limiting is enabled |
 
 Do not set these on the Vercel project. Do not put secrets in the client bundle.
 
