@@ -1,13 +1,15 @@
 'use client';
 
 import {useState} from 'react';
-import {Button, HStack, Stack, Table, Text} from '@chakra-ui/react';
+import {Button, HStack, IconButton, Stack, Table, Text} from '@chakra-ui/react';
+import {EyeIcon, EyeOffIcon, RestoreIcon} from '@so/component';
 import type {DbFpAccount} from '@/lib/api/db/mapDbFpAccount';
 import type {DbFpImport} from '@/lib/api/db/mapDbFpImport';
 import type {DbFpImportFile} from '@/lib/api/db/mapDbFpImportFile';
 import type {DbFpParser} from '@/lib/api/db/mapDbFpParser';
 import FpImportPageLogs from '@/components/fp/FpImportPageLogs';
 import FpImportPageFilter, {type FpImportStatusFilter} from '@/components/fp/FpImportPageFilter';
+import AppIconTooltip from '@/components/app/AppIconTooltip';
 
 export interface FpImportPageProps {
   readonly imports: readonly DbFpImport[];
@@ -121,21 +123,26 @@ export default function FpImportPage({
                 <Table.Cell>
                   <Stack gap={2}>
                     <Text>{fileSummary(importFile)}</Text>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => setOpenLogId(logOpen ? undefined : imp.id)}
-                    >
-                      {logOpen ? 'Hide log' : 'View log'}
-                    </Button>
+                    <AppIconTooltip label={logOpen ? 'Hide import log' : 'View import log'}>
+                      <IconButton
+                        aria-label={logOpen ? 'Hide import log' : 'View import log'}
+                        size="xs"
+                        variant="outline"
+                        onClick={() => setOpenLogId(logOpen ? undefined : imp.id)}
+                      >
+                        {logOpen ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
+                      </IconButton>
+                    </AppIconTooltip>
                     {logOpen ? <FpImportPageLogs files={importFiles} /> : null}
                   </Stack>
                 </Table.Cell>
                 <Table.Cell>
                   {canUndo && !isArchived(imp) ? (
-                    <Button size="xs" variant="outline" onClick={() => onUndo(imp)}>
-                      Undo
-                    </Button>
+                    <AppIconTooltip label="Undo import">
+                      <IconButton aria-label="Undo import" size="xs" variant="outline" onClick={() => onUndo(imp)}>
+                        <RestoreIcon size={14} />
+                      </IconButton>
+                    </AppIconTooltip>
                   ) : null}
                 </Table.Cell>
               </Table.Row>

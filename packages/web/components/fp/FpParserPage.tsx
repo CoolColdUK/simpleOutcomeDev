@@ -1,6 +1,8 @@
 'use client';
 
-import {Button, HStack, Stack, Table, Text} from '@chakra-ui/react';
+import {Button, HStack, IconButton, Stack, Table, Text} from '@chakra-ui/react';
+import {DeleteIcon, EditIcon} from '@so/component';
+import AppIconTooltip from '@/components/app/AppIconTooltip';
 import type {DbFpParser} from '@/lib/api/db/mapDbFpParser';
 
 export interface FpParserPageProps {
@@ -48,14 +50,28 @@ export default function FpParserPage({
               <Table.Cell>
                 <HStack gap={1}>
                   {canUpdate ? (
-                    <Button size="xs" variant="outline" onClick={() => onEdit(parser)}>
-                      Edit
-                    </Button>
+                    <AppIconTooltip label={`Edit parser ${parser.name}`}>
+                      <IconButton
+                        aria-label={`Edit parser ${parser.name}`}
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onEdit(parser)}
+                      >
+                        <EditIcon size={14} />
+                      </IconButton>
+                    </AppIconTooltip>
                   ) : null}
                   {canDelete ? (
-                    <Button size="xs" variant="outline" onClick={() => onDelete(parser)}>
-                      Delete
-                    </Button>
+                    <AppIconTooltip label={`Delete parser ${parser.name}`}>
+                      <IconButton
+                        aria-label={`Delete parser ${parser.name}`}
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onDelete(parser)}
+                      >
+                        <DeleteIcon size={14} />
+                      </IconButton>
+                    </AppIconTooltip>
                   ) : null}
                 </HStack>
               </Table.Cell>

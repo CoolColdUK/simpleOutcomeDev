@@ -27,6 +27,7 @@ import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
 export interface FpAutoAssignPreviewDialogProps {
   readonly open: boolean;
   readonly podId: string;
+  readonly categoryId?: string;
   readonly accounts: readonly DbFpAccount[];
   readonly categories: readonly DbFpCategory[];
   readonly currency: string;
@@ -53,6 +54,7 @@ function rowCategoryId(
 
 function FpAutoAssignPreviewDialogBody({
   podId,
+  categoryId,
   accounts,
   categories,
   currency,
@@ -68,9 +70,10 @@ function FpAutoAssignPreviewDialogBody({
 
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? id;
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? id;
+  const selectedCategoryName = categories.find((category) => category.id === categoryId)?.name;
 
   useEffect(() => {
-    void previewDbFpAutoAssign(podId)
+    void previewDbFpAutoAssign(podId, categoryId)
       .then((loaded) => {
         setRows(loaded);
         setIncluded(new Set(loaded.filter((row) => row.kind === 'unique').map((row) => row.transactionId)));
@@ -83,7 +86,7 @@ function FpAutoAssignPreviewDialogBody({
         setChosenCategory({});
       })
       .finally(() => setLoading(false));
-  }, [podId]);
+  }, [podId, categoryId]);
 
   const toggleIncluded = (transactionId: string): void => {
     setIncluded((prev) => {
@@ -137,12 +140,19 @@ function FpAutoAssignPreviewDialogBody({
       <DialogPositioner>
         <DialogContent maxW="4xl">
           <DialogHeader>
-            <DialogTitle>Re-run auto-assign rules</DialogTitle>
+            <DialogTitle>
+              {selectedCategoryName === undefined
+                ? 'Re-run auto-assign rules'
+                : `Re-run rules for ${selectedCategoryName}`}
+            </DialogTitle>
           </DialogHeader>
           <DialogCloseTrigger />
           <DialogBody>
             <Stack gap={3}>
               <Text fontSize="sm" color="fg.muted">
+                {categoryId === undefined
+                  ? 'All matching categories are considered. '
+                  : 'Only this category’s rules are considered. '}
                 Only uncategorised, non-archived transactions are updated. Existing categories are left unchanged.
                 When several categories match, pick one from the dropdown (those rows are not auto-applied until you
                 choose).

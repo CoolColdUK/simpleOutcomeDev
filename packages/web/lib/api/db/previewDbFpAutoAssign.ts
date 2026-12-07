@@ -2,9 +2,17 @@ import {buildFpAutoAssignPreview, type FpAutoAssignPreviewRow} from '@so/model';
 import listDbFpCategories from '@/lib/api/db/listDbFpCategories';
 import listDbFpTransactions from '@/lib/api/db/listDbFpTransactions';
 
-export default async function previewDbFpAutoAssign(podId: string): Promise<readonly FpAutoAssignPreviewRow[]> {
-  const [categories, transactions] = await Promise.all([listDbFpCategories(podId), listDbFpTransactions(podId)]);
-  const rules = categories.map((c) => ({id: c.id, filters: c.filters, isGroup: c.isGroup}));
+export default async function previewDbFpAutoAssign(
+  podId: string,
+  categoryId?: string,
+): Promise<readonly FpAutoAssignPreviewRow[]> {
+  const [categories, transactions] = await Promise.all([
+    listDbFpCategories(podId),
+    listDbFpTransactions(podId, {onlyUncategorised: true, archived: false}),
+  ]);
+  const selectedCategories =
+    categoryId === undefined ? categories : categories.filter((category) => category.id === categoryId);
+  const rules = selectedCategories.map((c) => ({id: c.id, filters: c.filters, isGroup: c.isGroup}));
   return buildFpAutoAssignPreview(
     transactions.map((t) => ({
       id: t.id,

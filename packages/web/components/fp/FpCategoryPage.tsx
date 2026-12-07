@@ -1,8 +1,10 @@
 'use client';
 
 import {useMemo} from 'react';
-import {Box, Button, HStack, Stack, Table, Text} from '@chakra-ui/react';
+import {Box, Button, HStack, IconButton, Stack, Table, Text} from '@chakra-ui/react';
+import {DeleteIcon, EditIcon, RefreshIcon} from '@so/component';
 import {buildFpCategoryDisplayRows, fpCategoryDirectionLabel} from '@so/model';
+import AppIconTooltip from '@/components/app/AppIconTooltip';
 import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
 
 export interface FpCategoryPageProps {
@@ -10,9 +12,11 @@ export interface FpCategoryPageProps {
   readonly canCreate: boolean;
   readonly canUpdate: boolean;
   readonly canDelete: boolean;
+  readonly canRunRules: boolean;
   readonly onAdd: () => void;
   readonly onEdit: (category: DbFpCategory) => void;
   readonly onDelete: (category: DbFpCategory) => void;
+  readonly onRunRules: (category: DbFpCategory) => void;
 }
 
 export default function FpCategoryPage({
@@ -20,9 +24,11 @@ export default function FpCategoryPage({
   canCreate,
   canUpdate,
   canDelete,
+  canRunRules,
   onAdd,
   onEdit,
   onDelete,
+  onRunRules,
 }: FpCategoryPageProps) {
   const rows = useMemo(() => buildFpCategoryDisplayRows(categories), [categories]);
 
@@ -65,15 +71,35 @@ export default function FpCategoryPage({
               </Table.Cell>
               <Table.Cell>
                 <HStack gap={1}>
-                  {canUpdate ? (
-                    <Button size="xs" variant="outline" onClick={() => onEdit(category)}>
-                      Edit
+                  {canRunRules && !category.isGroup && category.filters.length > 0 ? (
+                    <Button size="xs" variant="outline" onClick={() => onRunRules(category)}>
+                      <RefreshIcon size={14} />
+                      Run rules
                     </Button>
                   ) : null}
+                  {canUpdate ? (
+                    <AppIconTooltip label={`Edit category ${category.name}`}>
+                      <IconButton
+                        aria-label={`Edit category ${category.name}`}
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onEdit(category)}
+                      >
+                        <EditIcon size={14} />
+                      </IconButton>
+                    </AppIconTooltip>
+                  ) : null}
                   {canDelete ? (
-                    <Button size="xs" variant="outline" onClick={() => onDelete(category)}>
-                      Delete
-                    </Button>
+                    <AppIconTooltip label={`Delete category ${category.name}`}>
+                      <IconButton
+                        aria-label={`Delete category ${category.name}`}
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onDelete(category)}
+                      >
+                        <DeleteIcon size={14} />
+                      </IconButton>
+                    </AppIconTooltip>
                   ) : null}
                 </HStack>
               </Table.Cell>

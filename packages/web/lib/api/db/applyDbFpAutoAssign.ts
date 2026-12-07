@@ -4,7 +4,10 @@ import listDbFpTransactions from '@/lib/api/db/listDbFpTransactions';
 import applyDbFpAutoAssignUpdates from '@/lib/api/db/applyDbFpAutoAssignUpdates';
 
 export default async function applyDbFpAutoAssign(podId: string): Promise<number> {
-  const [categories, transactions] = await Promise.all([listDbFpCategories(podId), listDbFpTransactions(podId)]);
+  const [categories, transactions] = await Promise.all([
+    listDbFpCategories(podId),
+    listDbFpTransactions(podId, {onlyUncategorised: true, archived: false}),
+  ]);
   const rules = categories.map((c) => ({id: c.id, filters: c.filters, isGroup: c.isGroup}));
   const updates = buildFpAutoAssignPreview(
     transactions.map((t) => ({

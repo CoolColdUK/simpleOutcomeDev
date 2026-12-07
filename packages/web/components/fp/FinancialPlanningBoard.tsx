@@ -94,6 +94,7 @@ export default function FinancialPlanningBoard({
   const [splitId, setSplitId] = useState<string | undefined>(undefined);
   const [splitDate, setSplitDate] = useState<string | undefined>(undefined);
   const [autoAssignOpen, setAutoAssignOpen] = useState(false);
+  const [autoAssignCategoryId, setAutoAssignCategoryId] = useState<string | undefined>(undefined);
   const [refreshingCategories, setRefreshingCategories] = useState(false);
 
   const range = fpDateRangeFromPreset(preset, customRange);
@@ -302,6 +303,7 @@ export default function FinancialPlanningBoard({
             canCreate={can(FpResource.CATEGORY, FpAction.CREATE)}
             canUpdate={can(FpResource.CATEGORY, FpAction.UPDATE)}
             canDelete={can(FpResource.CATEGORY, FpAction.DELETE)}
+            canRunRules={can(FpResource.TRANSACTION, FpAction.UPDATE)}
             onAdd={() => {
               setEditingCategory(undefined);
               setCategoryOpen(true);
@@ -314,6 +316,10 @@ export default function FinancialPlanningBoard({
               if (window.confirm(`Delete category “${category.name}”? Transactions become uncategorised.`)) {
                 runOrError(() => deleteDbFpCategory(category.id).then(() => load()));
               }
+            }}
+            onRunRules={(category) => {
+              setAutoAssignCategoryId(category.id);
+              setAutoAssignOpen(true);
             }}
           />
         </Tabs.Content>
@@ -414,12 +420,17 @@ export default function FinancialPlanningBoard({
       <FpAutoAssignPreviewDialog
         open={autoAssignOpen}
         podId={podId}
+        categoryId={autoAssignCategoryId}
         accounts={visibleAccounts}
         categories={sortedCategories}
         currency={currency}
-        onClose={() => setAutoAssignOpen(false)}
+        onClose={() => {
+          setAutoAssignOpen(false);
+          setAutoAssignCategoryId(undefined);
+        }}
         onApplied={() => {
           setAutoAssignOpen(false);
+          setAutoAssignCategoryId(undefined);
           void load();
         }}
       />
