@@ -213,7 +213,22 @@ export default function FinancialPlanningBoard({
       }),
     );
     setBalances(next);
-  }, [podId, range.start, range.end, accountFilter, showArchived]);
+  }, [
+    podId,
+    range.start,
+    range.end,
+    accountFilter,
+    showArchived,
+    setError,
+    setAccounts,
+    setCategories,
+    setTransactions,
+    setParsers,
+    setImports,
+    setImportFiles,
+    setSetting,
+    setBalances,
+  ]);
 
   const refreshCategories = useCallback((): void => {
     setRefreshingCategories(true);
@@ -223,7 +238,7 @@ export default function FinancialPlanningBoard({
         setError(e instanceof Error ? e.message : String(e));
       })
       .finally(() => setRefreshingCategories(false));
-  }, [podId]);
+  }, [podId, setRefreshingCategories, setCategories, setError]);
 
   useEffect(() => {
     void Promise.resolve()
