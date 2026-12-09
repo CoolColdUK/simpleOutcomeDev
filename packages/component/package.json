@@ -55,6 +55,9 @@
   },
   "jest": {
     "preset": "@coolcolduk/jest-config",
-    "rootDir": "./src"
+    "rootDir": "./src",
+    "moduleNameMapper": {
+      "^@so/model$": "<rootDir>/../../model/src/index.ts"
+    }
   }
 }
