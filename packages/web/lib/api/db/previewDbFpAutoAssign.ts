@@ -5,10 +5,17 @@ import listDbFpTransactions from '@/lib/api/db/listDbFpTransactions';
 export default async function previewDbFpAutoAssign(
   podId: string,
   categoryId?: string,
+  mode: 'uncategorised' | 'misassigned' = 'uncategorised',
 ): Promise<readonly FpAutoAssignPreviewRow[]> {
+  const misassigned = mode === 'misassigned';
   const [categories, transactions] = await Promise.all([
     listDbFpCategories(podId),
-    listDbFpTransactions(podId, {onlyUncategorised: true, archived: false}),
+    listDbFpTransactions(
+      podId,
+      misassigned && categoryId !== undefined
+        ? {excludeCategoryId: categoryId, archived: false}
+        : {onlyUncategorised: true, archived: false},
+    ),
   ]);
   const selectedCategories =
     categoryId === undefined ? categories : categories.filter((category) => category.id === categoryId);
@@ -22,7 +29,8 @@ export default async function previewDbFpAutoAssign(
       recipient: t.recipient,
       amount: t.amount,
       archived: t.archived,
-      categoryId: t.categoryId,
+      categoryId: misassigned ? undefined : t.categoryId,
+      ...(misassigned ? {currentCategoryId: t.categoryId} : {}),
     })),
     rules,
   );

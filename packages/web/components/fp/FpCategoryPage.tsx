@@ -2,7 +2,7 @@
 
 import {useMemo} from 'react';
 import {Box, Button, HStack, IconButton, Stack, Table, Text} from '@chakra-ui/react';
-import {DeleteIcon, EditIcon, RefreshIcon} from '@so/component';
+import {DeleteIcon, EditIcon, RefreshIcon, TargetIcon} from '@so/component';
 import {buildFpCategoryDisplayRows, fpCategoryDirectionLabel} from '@so/model';
 import AppIconTooltip from '@/components/app/AppIconTooltip';
 import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
@@ -17,6 +17,7 @@ export interface FpCategoryPageProps {
   readonly onEdit: (category: DbFpCategory) => void;
   readonly onDelete: (category: DbFpCategory) => void;
   readonly onRunRules: (category: DbFpCategory) => void;
+  readonly onCheckMisassigned: (category: DbFpCategory) => void;
 }
 
 export default function FpCategoryPage({
@@ -29,6 +30,7 @@ export default function FpCategoryPage({
   onEdit,
   onDelete,
   onRunRules,
+  onCheckMisassigned,
 }: FpCategoryPageProps) {
   const rows = useMemo(() => buildFpCategoryDisplayRows(categories), [categories]);
 
@@ -72,10 +74,28 @@ export default function FpCategoryPage({
               <Table.Cell>
                 <HStack gap={1}>
                   {canRunRules && !category.isGroup && category.filters.length > 0 ? (
-                    <Button size="xs" variant="outline" onClick={() => onRunRules(category)}>
-                      <RefreshIcon size={14} />
-                      Run rules
-                    </Button>
+                    <>
+                      <AppIconTooltip label={`Run rules for ${category.name}`}>
+                        <IconButton
+                          aria-label={`Run rules for ${category.name}`}
+                          size="xs"
+                          variant="outline"
+                          onClick={() => onRunRules(category)}
+                        >
+                          <RefreshIcon size={14} />
+                        </IconButton>
+                      </AppIconTooltip>
+                      <AppIconTooltip label={`Find transactions wrongly assigned from ${category.name}`}>
+                        <IconButton
+                          aria-label={`Find transactions wrongly assigned from ${category.name}`}
+                          size="xs"
+                          variant="outline"
+                          onClick={() => onCheckMisassigned(category)}
+                        >
+                          <TargetIcon size={14} />
+                        </IconButton>
+                      </AppIconTooltip>
+                    </>
                   ) : null}
                   {canUpdate ? (
                     <AppIconTooltip label={`Edit category ${category.name}`}>

@@ -28,6 +28,7 @@ export interface FpAutoAssignPreviewDialogProps {
   readonly open: boolean;
   readonly podId: string;
   readonly categoryId?: string;
+  readonly mode?: 'uncategorised' | 'misassigned';
   readonly accounts: readonly DbFpAccount[];
   readonly categories: readonly DbFpCategory[];
   readonly currency: string;
@@ -55,6 +56,7 @@ function rowCategoryId(
 function FpAutoAssignPreviewDialogBody({
   podId,
   categoryId,
+  mode = 'uncategorised',
   accounts,
   categories,
   currency,
@@ -73,7 +75,7 @@ function FpAutoAssignPreviewDialogBody({
   const selectedCategoryName = categories.find((category) => category.id === categoryId)?.name;
 
   useEffect(() => {
-    void previewDbFpAutoAssign(podId, categoryId)
+    void previewDbFpAutoAssign(podId, categoryId, mode)
       .then((loaded) => {
         setRows(loaded);
         setIncluded(new Set(loaded.filter((row) => row.kind === 'unique').map((row) => row.transactionId)));
@@ -86,7 +88,7 @@ function FpAutoAssignPreviewDialogBody({
         setChosenCategory({});
       })
       .finally(() => setLoading(false));
-  }, [podId, categoryId]);
+  }, [podId, categoryId, mode]);
 
   const toggleIncluded = (transactionId: string): void => {
     setIncluded((prev) => {
@@ -125,7 +127,10 @@ function FpAutoAssignPreviewDialogBody({
           return {transactionId: row.transactionId, categoryId};
         })
         .filter((update) => update !== undefined);
-      await applyDbFpAutoAssignUpdates(updates, {confirmed: true});
+      await applyDbFpAutoAssignUpdates(updates, {
+        confirmed: true,
+        allowReassign: mode === 'misassigned',
+      });
       onApplied();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
@@ -141,21 +146,28 @@ function FpAutoAssignPreviewDialogBody({
         <DialogContent maxW="4xl">
           <DialogHeader>
             <DialogTitle>
-              {selectedCategoryName === undefined
-                ? 'Re-run auto-assign rules'
-                : `Re-run rules for ${selectedCategoryName}`}
+              {mode === 'misassigned'
+                ? `Check transactions for ${selectedCategoryName ?? 'category'}`
+                : selectedCategoryName === undefined
+                  ? 'Re-run auto-assign rules'
+                  : `Re-run rules for ${selectedCategoryName}`}
             </DialogTitle>
           </DialogHeader>
           <DialogCloseTrigger />
           <DialogBody>
             <Stack gap={3}>
               <Text fontSize="sm" color="fg.muted">
-                {categoryId === undefined
-                  ? 'All matching categories are considered. '
-                  : 'Only this category’s rules are considered. '}
-                Only uncategorised, non-archived transactions are updated. Existing categories are left unchanged.
-                When several categories match, pick one from the dropdown (those rows are not auto-applied until you
-                choose).
+                {mode === 'misassigned'
+                  ? 'Only transactions already assigned to a different category and matching this category’s rules are shown. Applying will reassign those rows to this category.'
+                  : categoryId === undefined
+                    ? 'All matching categories are considered. '
+                    : 'Only this category’s rules are considered. '}
+                {mode === 'uncategorised'
+                  ? 'Only uncategorised, non-archived transactions are updated. Existing categories are left unchanged.'
+                  : ''}
+                {mode === 'uncategorised'
+                  ? ' When several categories match, pick one from the dropdown (those rows are not auto-applied until you choose).'
+                  : ''}
               </Text>
               {error !== '' ? <Text color="red.500">{error}</Text> : null}
               {loading ? <Text>Loading preview…</Text> : null}
@@ -176,6 +188,7 @@ function FpAutoAssignPreviewDialogBody({
                         <Table.ColumnHeader>Description</Table.ColumnHeader>
                         <Table.ColumnHeader>Recipient</Table.ColumnHeader>
                         <Table.ColumnHeader>Amount</Table.ColumnHeader>
+                        {mode === 'misassigned' ? <Table.ColumnHeader>Currently assigned</Table.ColumnHeader> : null}
                         <Table.ColumnHeader>Category</Table.ColumnHeader>
                       </Table.Row>
                     </Table.Header>
@@ -197,6 +210,13 @@ function FpAutoAssignPreviewDialogBody({
                             <Table.Cell>{row.description}</Table.Cell>
                             <Table.Cell>{row.recipient === '' ? '—' : row.recipient}</Table.Cell>
                             <Table.Cell>{formatFpMoney(row.amount, currency)}</Table.Cell>
+                            {mode === 'misassigned' ? (
+                              <Table.Cell>
+                                {row.currentCategoryId === undefined
+                                  ? '—'
+                                  : categoryName(row.currentCategoryId)}
+                              </Table.Cell>
+                            ) : null}
                             <Table.Cell>
                               {row.kind === 'unique' ? (
                                 categoryName(row.categoryId)

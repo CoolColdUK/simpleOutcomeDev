@@ -17,7 +17,12 @@ export interface FpAutoAssignTarget {
 }
 
 function containsPartial(haystack: string, needle: string): boolean {
-  return needle !== '' && haystack.toLowerCase().includes(needle.toLowerCase());
+  if (needle.trim() === '') {
+    return false;
+  }
+  const normalizeWhitespace = (value: string): string =>
+    value.trim().replace(/\s+/g, ' ').toLowerCase();
+  return normalizeWhitespace(haystack).includes(normalizeWhitespace(needle));
 }
 
 function filterMatches(tx: FpAutoAssignTarget, filter: FpCategoryFilter): boolean {

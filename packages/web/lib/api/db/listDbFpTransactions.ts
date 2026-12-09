@@ -12,6 +12,7 @@ export default async function listDbFpTransactions(
     readonly accountId?: string;
     readonly archived?: boolean;
     readonly onlyUncategorised?: boolean;
+    readonly excludeCategoryId?: string;
   },
 ): Promise<readonly DbFpTransaction[]> {
   const supabase = getSupabaseBrowserClient();
@@ -39,6 +40,9 @@ export default async function listDbFpTransactions(
     }
     if (options?.onlyUncategorised === true) {
       query = query.is('category_id', null);
+    }
+    if (options?.excludeCategoryId !== undefined) {
+      query = query.not('category_id', 'is', null).neq('category_id', options.excludeCategoryId);
     }
     const {data, error} = await query.range(offset, offset + PAGE_SIZE - 1);
     throwIfSupabaseError(error);

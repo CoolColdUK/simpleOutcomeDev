@@ -95,6 +95,7 @@ export default function FinancialPlanningBoard({
   const [splitDate, setSplitDate] = useState<string | undefined>(undefined);
   const [autoAssignOpen, setAutoAssignOpen] = useState(false);
   const [autoAssignCategoryId, setAutoAssignCategoryId] = useState<string | undefined>(undefined);
+  const [autoAssignMode, setAutoAssignMode] = useState<'uncategorised' | 'misassigned'>('uncategorised');
   const [refreshingCategories, setRefreshingCategories] = useState(false);
 
   const range = fpDateRangeFromPreset(preset, customRange);
@@ -238,7 +239,11 @@ export default function FinancialPlanningBoard({
             onToggleArchived={() => setShowArchived(!showArchived)}
             onAddTransaction={() => setTxOpen(true)}
             onImport={() => setImportOpen(true)}
-            onRerunRules={() => setAutoAssignOpen(true)}
+            onRerunRules={() => {
+              setAutoAssignCategoryId(undefined);
+              setAutoAssignMode('uncategorised');
+              setAutoAssignOpen(true);
+            }}
             onRefreshCategories={refreshCategories}
             refreshingCategories={refreshingCategories}
             onToggleRow={toggle}
@@ -319,6 +324,12 @@ export default function FinancialPlanningBoard({
             }}
             onRunRules={(category) => {
               setAutoAssignCategoryId(category.id);
+              setAutoAssignMode('uncategorised');
+              setAutoAssignOpen(true);
+            }}
+            onCheckMisassigned={(category) => {
+              setAutoAssignCategoryId(category.id);
+              setAutoAssignMode('misassigned');
               setAutoAssignOpen(true);
             }}
           />
@@ -421,6 +432,7 @@ export default function FinancialPlanningBoard({
         open={autoAssignOpen}
         podId={podId}
         categoryId={autoAssignCategoryId}
+        mode={autoAssignMode}
         accounts={visibleAccounts}
         categories={sortedCategories}
         currency={currency}

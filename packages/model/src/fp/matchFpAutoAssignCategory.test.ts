@@ -56,6 +56,21 @@ describe('matchFpAutoAssignCategory', () => {
     ).toBe('c1');
   });
 
+  it('matches text containing spaces despite inconsistent ledger whitespace', () => {
+    expect(
+      matchFpAutoAssignCategory(
+        {description: 'COSTCO   HAMPSHIRE', recipient: '', amount: -10},
+        [{id: 'c1', filters: ['DESCRIPTION=COSTCO HAMPSHIRE']}],
+      ),
+    ).toBe('c1');
+    expect(
+      matchFpAutoAssignCategory(
+        {description: 'COSTCO\tHAMPSHIRE', recipient: '', amount: -10},
+        [{id: 'c1', filters: ['DESCRIPTION=COSTCO HAMPSHIRE']}],
+      ),
+    ).toBe('c1');
+  });
+
   it('treats special characters such as asterisk as literal contains text', () => {
     expect(
       matchFpAutoAssignCategory(

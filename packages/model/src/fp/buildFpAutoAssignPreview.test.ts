@@ -98,4 +98,35 @@ describe('buildFpAutoAssignPreview', () => {
     );
     expect(rows).toEqual([]);
   });
+
+  it('includes a categorised transaction only as a misassigned preview target', () => {
+    const rows = buildFpAutoAssignPreview(
+      [
+        {
+          id: 't1',
+          accountId: 'acc1',
+          postedDate: '2026-01-01',
+          description: 'COSTCO HAMPSHIRE',
+          recipient: '',
+          amount: -42,
+          archived: false,
+          currentCategoryId: 'c2',
+        },
+      ],
+      [{id: 'c1', filters: ['DESCRIPTION=COSTCO']}],
+    );
+    expect(rows).toEqual([
+      {
+        kind: 'unique',
+        transactionId: 't1',
+        accountId: 'acc1',
+        postedDate: '2026-01-01',
+        description: 'COSTCO HAMPSHIRE',
+        recipient: '',
+        amount: -42,
+        currentCategoryId: 'c2',
+        categoryId: 'c1',
+      },
+    ]);
+  });
 });

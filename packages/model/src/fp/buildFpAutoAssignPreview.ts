@@ -10,6 +10,7 @@ export interface FpAutoAssignPreviewInputTx extends FpAutoAssignTarget {
   readonly postedDate: string;
   readonly archived: boolean;
   readonly categoryId?: string;
+  readonly currentCategoryId?: string;
 }
 
 interface FpAutoAssignPreviewRowBase {
@@ -19,6 +20,7 @@ interface FpAutoAssignPreviewRowBase {
   readonly description: string;
   readonly recipient: string;
   readonly amount: number;
+  readonly currentCategoryId?: string;
 }
 
 export interface FpAutoAssignPreviewRowUnique extends FpAutoAssignPreviewRowBase {
@@ -41,6 +43,7 @@ function baseRow(t: FpAutoAssignPreviewInputTx): FpAutoAssignPreviewRowBase {
     description: t.description,
     recipient: t.recipient,
     amount: t.amount,
+    ...(t.currentCategoryId === undefined ? {} : {currentCategoryId: t.currentCategoryId}),
   };
 }
 
