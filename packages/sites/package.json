@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@so/sites",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "type": "module",
   "scripts": {
     "build:prod": "next build",
@@ -14,8 +14,8 @@
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
-    "@so/component": "^0.53.0",
-    "@so/model": "^0.53.0",
+    "@so/component": "^0.54.0",
+    "@so/model": "^0.54.0",
     "@supabase/supabase-js": "^2.120.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
