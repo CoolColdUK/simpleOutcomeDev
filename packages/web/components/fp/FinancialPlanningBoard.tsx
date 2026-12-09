@@ -2,6 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Alert, HStack, Stack, Tabs, Text} from '@chakra-ui/react';
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {
   fpCan,
   FpAction,
@@ -47,6 +48,7 @@ import FpCategoryPage from '@/components/fp/FpCategoryPage';
 import FpParserPage from '@/components/fp/FpParserPage';
 import FpImportPage from '@/components/fp/FpImportPage';
 import FpAutoAssignPreviewDialog from '@/components/fp/FpAutoAssignPreviewDialog';
+import {FP_CATEGORY_FILTER_ALL} from '@/lib/fp/fpCategoryFilter';
 
 export interface FinancialPlanningBoardProps {
   readonly podId: string;
@@ -55,12 +57,51 @@ export interface FinancialPlanningBoardProps {
   readonly isSpaceOwner: boolean;
 }
 
+const FP_FILTER_PARAMS = {
+  period: 'fpPeriod',
+  month: 'fpMonth',
+  start: 'fpStart',
+  end: 'fpEnd',
+  account: 'fpAccount',
+  category: 'fpCategory',
+  archived: 'fpArchived',
+  view: 'fpView',
+} as const;
+
+const DATE_PRESETS: readonly FpDatePreset[] = [
+  'this_month',
+  'last_month',
+  'month',
+  'last_30',
+  'this_year',
+  'custom',
+  'all',
+];
+
 export default function FinancialPlanningBoard({
   podId,
   userId,
   podRole,
   isSpaceOwner,
 }: FinancialPlanningBoardProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const query = new URLSearchParams(searchParams.toString());
+  const periodParam = query.get(FP_FILTER_PARAMS.period);
+  const preset: FpDatePreset = DATE_PRESETS.includes(periodParam as FpDatePreset)
+    ? (periodParam as FpDatePreset)
+    : 'this_month';
+  const customRange: FpDateRange = {
+    month: query.get(FP_FILTER_PARAMS.month) ?? dayjs().format('YYYY-MM'),
+    start: query.get(FP_FILTER_PARAMS.start) ?? dayjs().startOf('month').format('YYYY-MM-DD'),
+    end: query.get(FP_FILTER_PARAMS.end) ?? dayjs().endOf('month').format('YYYY-MM-DD'),
+  };
+  const accountFilter = query.get(FP_FILTER_PARAMS.account) ?? '';
+  const categoryFilter = query.get(FP_FILTER_PARAMS.category) ?? FP_CATEGORY_FILTER_ALL;
+  const showArchived = query.get(FP_FILTER_PARAMS.archived) === '1';
+  const ledgerView = query.get(FP_FILTER_PARAMS.view) === 'list' ? 'list' : 'report';
+
   const [accounts, setAccounts] = useState<readonly DbFpAccount[]>([]);
   const [balances, setBalances] = useState<Record<string, number>>({});
   const [categories, setCategories] = useState<readonly DbFpCategory[]>([]);
@@ -70,18 +111,7 @@ export default function FinancialPlanningBoard({
   const [importFiles, setImportFiles] = useState<readonly DbFpImportFile[]>([]);
   const [setting, setSetting] = useState<DbFpSetting | undefined>(undefined);
   const [error, setError] = useState('');
-  const [preset, setPreset] = useState<FpDatePreset>('this_month');
-  const [customRange, setCustomRange] = useState<FpDateRange>(() => {
-    const today = dayjs();
-    return {
-      month: today.format('YYYY-MM'),
-      start: today.startOf('month').format('YYYY-MM-DD'),
-      end: today.endOf('month').format('YYYY-MM-DD'),
-    };
-  });
-  const [accountFilter, setAccountFilter] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [showArchived, setShowArchived] = useState(false);
   const [section, setSection] = useState('ledger');
   const [accountOpen, setAccountOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<DbFpAccount | undefined>(undefined);
@@ -98,23 +128,57 @@ export default function FinancialPlanningBoard({
   const [autoAssignMode, setAutoAssignMode] = useState<'uncategorised' | 'misassigned'>('uncategorised');
   const [refreshingCategories, setRefreshingCategories] = useState(false);
 
+  const updateLedgerUrl = useCallback(
+    (updates: Readonly<Record<string, string | undefined>>): void => {
+      const next = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === undefined || value === '') {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      });
+      const queryString = next.toString();
+      router.push(queryString === '' ? pathname : `${pathname}?${queryString}`, {scroll: false});
+    },
+    [pathname, router, searchParams],
+  );
+
   const range = fpDateRangeFromPreset(preset, customRange);
 
   const handlePreset = (next: FpDatePreset): void => {
-    setPreset(next);
-    if (next === 'month') {
-      setCustomRange((prev) => ({
-        ...prev,
-        month: prev.month ?? dayjs().format('YYYY-MM'),
-      }));
-    }
-    if (next === 'custom') {
-      setCustomRange((prev) => ({
-        ...prev,
-        start: prev.start ?? dayjs().startOf('month').format('YYYY-MM-DD'),
-        end: prev.end ?? dayjs().endOf('month').format('YYYY-MM-DD'),
-      }));
-    }
+    updateLedgerUrl({
+      [FP_FILTER_PARAMS.period]: next,
+      ...(next === 'month' ? {[FP_FILTER_PARAMS.month]: customRange.month} : {}),
+      ...(next === 'custom'
+        ? {
+            [FP_FILTER_PARAMS.start]: customRange.start,
+            [FP_FILTER_PARAMS.end]: customRange.end,
+          }
+        : {}),
+    });
+  };
+
+  const handleCustomRange = (next: FpDateRange): void => {
+    updateLedgerUrl(
+      preset === 'month'
+        ? {[FP_FILTER_PARAMS.month]: next.month}
+        : {
+            [FP_FILTER_PARAMS.start]: next.start,
+            [FP_FILTER_PARAMS.end]: next.end,
+          },
+    );
+  };
+
+  const openCategoryTransactions = (categoryId: string): void => {
+    setSection('ledger');
+    updateLedgerUrl({
+      [FP_FILTER_PARAMS.period]: 'all',
+      [FP_FILTER_PARAMS.account]: undefined,
+      [FP_FILTER_PARAMS.category]: categoryId,
+      [FP_FILTER_PARAMS.archived]: undefined,
+      [FP_FILTER_PARAMS.view]: 'list',
+    });
   };
   const permission = setting?.permission ?? fpDefaultPermission();
   const can = (resource: FpResource, action: FpAction) => fpCan(podRole, isSpaceOwner, permission, resource, action);
@@ -227,16 +291,28 @@ export default function FinancialPlanningBoard({
             currency={currency}
             preset={preset}
             accountFilter={accountFilter}
+            categoryFilter={categoryFilter}
             showArchived={showArchived}
+            ledgerView={ledgerView}
             selected={selected}
             start={range.start}
             end={range.end}
             can={can}
             customRange={customRange}
             onPreset={handlePreset}
-            onCustomRange={setCustomRange}
-            onAccountFilter={setAccountFilter}
-            onToggleArchived={() => setShowArchived(!showArchived)}
+            onCustomRange={handleCustomRange}
+            onAccountFilter={(accountId) =>
+              updateLedgerUrl({[FP_FILTER_PARAMS.account]: accountId})
+            }
+            onCategoryFilter={(categoryId) =>
+              updateLedgerUrl({[FP_FILTER_PARAMS.category]: categoryId})
+            }
+            onArchivedChange={(checked) =>
+              updateLedgerUrl({[FP_FILTER_PARAMS.archived]: checked ? '1' : undefined})
+            }
+            onLedgerViewChange={(view) =>
+              updateLedgerUrl({[FP_FILTER_PARAMS.view]: view})
+            }
             onAddTransaction={() => setTxOpen(true)}
             onImport={() => setImportOpen(true)}
             onRerunRules={() => {
@@ -332,6 +408,7 @@ export default function FinancialPlanningBoard({
               setAutoAssignMode('misassigned');
               setAutoAssignOpen(true);
             }}
+            onViewTransactions={(category) => openCategoryTransactions(category.id)}
           />
         </Tabs.Content>
         <Tabs.Content value="parsers">

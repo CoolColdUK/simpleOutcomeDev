@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Button, HStack, Input, NativeSelect, Stack, Tabs, Text} from '@chakra-ui/react';
+import {Button, HStack, Input, NativeSelect, Stack, Switch, Tabs, Text} from '@chakra-ui/react';
 import {RefreshIcon} from '@so/component';
 import {FpAction, FpResource} from '@so/model';
 import type {DbFpAccount} from '@/lib/api/db/mapDbFpAccount';
@@ -30,7 +30,9 @@ export interface FpLedgerPanelProps {
   readonly preset: FpDatePreset;
   readonly customRange: FpDateRange;
   readonly accountFilter: string;
+  readonly categoryFilter: string;
   readonly showArchived: boolean;
+  readonly ledgerView: 'report' | 'list';
   readonly selected: ReadonlySet<string>;
   readonly start?: string;
   readonly end?: string;
@@ -38,7 +40,9 @@ export interface FpLedgerPanelProps {
   readonly onPreset: (preset: FpDatePreset) => void;
   readonly onCustomRange: (range: FpDateRange) => void;
   readonly onAccountFilter: (accountId: string) => void;
-  readonly onToggleArchived: () => void;
+  readonly onCategoryFilter: (categoryId: string) => void;
+  readonly onArchivedChange: (checked: boolean) => void;
+  readonly onLedgerViewChange: (view: 'report' | 'list') => void;
   readonly onAddTransaction: () => void;
   readonly onImport: () => void;
   readonly onRerunRules: () => void;
@@ -81,7 +85,9 @@ export default function FpLedgerPanel({
   preset,
   customRange,
   accountFilter,
+  categoryFilter,
   showArchived,
+  ledgerView,
   selected,
   start,
   end,
@@ -89,7 +95,9 @@ export default function FpLedgerPanel({
   onPreset,
   onCustomRange,
   onAccountFilter,
-  onToggleArchived,
+  onCategoryFilter,
+  onArchivedChange,
+  onLedgerViewChange,
   onAddTransaction,
   onImport,
   onRerunRules,
@@ -102,7 +110,6 @@ export default function FpLedgerPanel({
   onArchive,
   onSplit,
 }: FpLedgerPanelProps) {
-  const [categoryFilter, setCategoryFilter] = useState(FP_CATEGORY_FILTER_ALL);
   const filteredByCategory = useMemo(
     () => transactions.filter((t) => transactionMatchesFpCategoryFilter(t.categoryId, categoryFilter)),
     [transactions, categoryFilter],
@@ -228,7 +235,7 @@ export default function FpLedgerPanel({
           <NativeSelect.Field
             value={categoryFilter}
             onChange={(e) => {
-              setCategoryFilter(e.target.value);
+              onCategoryFilter(e.target.value);
               setPagination((prev) => ({...prev, page: 1}));
             }}
           >
@@ -241,11 +248,23 @@ export default function FpLedgerPanel({
             ))}
           </NativeSelect.Field>
         </NativeSelect.Root>
-        <Button size="sm" variant="outline" onClick={onToggleArchived}>
-          {showArchived ? 'Hide archived' : 'Archived'}
-        </Button>
+        <Switch.Root checked={showArchived} onCheckedChange={(event) => onArchivedChange(event.checked)}>
+          <Switch.HiddenInput />
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Label>Show archived</Switch.Label>
+        </Switch.Root>
       </HStack>
-      <Tabs.Root defaultValue="report" variant="enclosed">
+      <Tabs.Root
+        value={ledgerView}
+        onValueChange={(event) => {
+          if (event.value === 'report' || event.value === 'list') {
+            onLedgerViewChange(event.value);
+          }
+        }}
+        variant="enclosed"
+      >
         <Tabs.List>
           <Tabs.Trigger value="report">Report</Tabs.Trigger>
           <Tabs.Trigger value="list">Transactions</Tabs.Trigger>
