@@ -2,7 +2,7 @@
 
 import type {SiteSection} from '@so/model';
 import type {ReactNode} from 'react';
-import {blankToUndefined, MediaFields, Rows} from '@/components/admin/AdminSectionSettingsShared';
+import {blankToUndefined, Rows} from '@/components/admin/AdminSectionSettingsShared';
 
 export default function AdminSectionSettingsRest({
   section,

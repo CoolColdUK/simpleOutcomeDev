@@ -8,7 +8,7 @@
     "build:model": "lerna exec --scope=@so/model -- npm run build:prod",
     "build:web": "lerna exec --scope=@so/web -- npm run build:prod",
     "build:sites": "npm run build:model && npm run build:component && lerna exec --scope=@so/sites -- npm run build:prod",
-    "c": "npm run check >> log.txt",
+    "c": "npm run check > log.txt",
     "check": "npm run lint && npm run build",
     "clean": "npm run clean:dist && npm run clean:node",
     "clean:dist": "lerna run clean:dist",
