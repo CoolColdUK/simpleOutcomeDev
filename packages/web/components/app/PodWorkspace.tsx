@@ -15,6 +15,7 @@ import featureKindLabel from '@/lib/pod/featureKindLabel';
 import {FeatureKind, PodRole, PodStatus, SpaceRole} from '@so/model';
 import AppPageLoadingState from '@/components/app/AppPageLoadingState';
 import PodWorkspaceAccess from '@/components/app/PodWorkspaceAccess';
+import PodWorkspaceMediaTab from '@/components/app/PodWorkspaceMediaTab';
 import PodWorkspaceSettingsTab from '@/components/app/PodWorkspaceSettingsTab';
 import TodoListBoard from '@/components/todo/TodoListBoard';
 import FinancialPlanningBoard from '@/components/fp/FinancialPlanningBoard';
@@ -104,6 +105,7 @@ export default function PodWorkspace() {
         <Tabs.List className="no-print">
           <Tabs.Trigger value="board">Board</Tabs.Trigger>
           <Tabs.Trigger value="members">Members</Tabs.Trigger>
+          <Tabs.Trigger value="media">Media</Tabs.Trigger>
           <Tabs.Trigger value="settings">Settings</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="board">
@@ -152,6 +154,9 @@ export default function PodWorkspace() {
             onChanged={() => void load()}
             onError={setError}
           />
+        </Tabs.Content>
+        <Tabs.Content value="media">
+          <PodWorkspaceMediaTab podId={pod.id} feature={pod.feature} />
         </Tabs.Content>
         <Tabs.Content value="settings">
           <PodWorkspaceSettingsTab
