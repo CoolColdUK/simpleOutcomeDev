@@ -18,6 +18,7 @@ import {
 } from '@/lib/fp/fpCategoryFilter';
 import matchesFpDescriptionQuery from '@/lib/fp/matchesFpDescriptionQuery';
 import FpCategoryAssignSelect from '@/components/fp/FpCategoryAssignSelect';
+import FpCategoryCombobox from '@/components/fp/FpCategoryCombobox';
 import FpReportPanel from '@/components/fp/FpReportPanel';
 import FpTransactionTable from '@/components/fp/FpTransactionTable';
 
@@ -165,7 +166,16 @@ export default function FpLedgerPanel({
     );
   };
 
-  const leaves = categories.filter((c) => !c.isGroup);
+  const categoryOptions = useMemo(
+    () => [
+      {value: FP_CATEGORY_FILTER_ALL, label: 'All categories'},
+      {value: FP_CATEGORY_FILTER_UNCATEGORISED, label: 'Uncategorised'},
+      ...categories
+        .filter((category) => !category.isGroup)
+        .map((category) => ({value: category.id, label: category.name})),
+    ],
+    [categories],
+  );
 
   return (
     <Stack gap={3}>
@@ -243,23 +253,17 @@ export default function FpLedgerPanel({
             ))}
           </NativeSelect.Field>
         </NativeSelect.Root>
-        <NativeSelect.Root maxW="200px">
-          <NativeSelect.Field
-            value={categoryFilter}
-            onChange={(e) => {
-              onCategoryFilter(e.target.value);
-              setPagination((prev) => ({...prev, page: 1}));
-            }}
-          >
-            <option value={FP_CATEGORY_FILTER_ALL}>All categories</option>
-            <option value={FP_CATEGORY_FILTER_UNCATEGORISED}>Uncategorised</option>
-            {leaves.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect.Field>
-        </NativeSelect.Root>
+        <FpCategoryCombobox
+          options={categoryOptions}
+          value={categoryFilter}
+          onValueChange={(next) => {
+            onCategoryFilter(next);
+            setPagination((prev) => ({...prev, page: 1}));
+          }}
+          placeholder="All categories"
+          ariaLabel="Category"
+          maxW="200px"
+        />
         <Switch.Root checked={showArchived} onCheckedChange={(event) => onArchivedChange(event.checked)}>
           <Switch.HiddenInput />
           <Switch.Control>

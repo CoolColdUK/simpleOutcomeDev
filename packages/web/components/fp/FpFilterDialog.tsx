@@ -14,7 +14,6 @@ import {
   DialogTitle,
   Field,
   HStack,
-  NativeSelect,
   Stack,
   Switch,
   Table,
@@ -29,6 +28,7 @@ import type {DbFpFilter} from '@/lib/api/db/mapDbFpFilter';
 import type {DbFpTransaction} from '@/lib/api/db/mapDbFpTransaction';
 import formatFpMoney from '@/lib/fp/formatFpMoney';
 import transactionsMatchingFpFilterRule from '@/lib/fp/transactionsMatchingFpFilterRule';
+import FpCategoryCombobox from '@/components/fp/FpCategoryCombobox';
 import FpFilterRuleFields from '@/components/fp/FpFilterRuleFields';
 import {
   emptyFpFilterRuleDraft,
@@ -70,7 +70,9 @@ function FpFilterDialogBody({
   onClose,
   onSaved,
 }: FpFilterDialogProps) {
-  const leaves = categories.filter((category) => !category.isGroup);
+  const categoryOptions = categories
+    .filter((category) => !category.isGroup)
+    .map((category) => ({value: category.id, label: category.name}));
   const [categoryId, setCategoryId] = useState(filter?.categoryId ?? seed?.categoryId ?? '');
   const [draft, setDraft] = useState<FpFilterRuleDraft>(() => {
     if (filter !== undefined) {
@@ -157,22 +159,16 @@ function FpFilterDialogBody({
             <Stack gap={3}>
               <Field.Root>
                 <Field.Label>Category</Field.Label>
-                <NativeSelect.Root>
-                  <NativeSelect.Field
-                    value={categoryId}
-                    onChange={(event) => {
-                      setCategoryId(event.target.value);
-                      setMatches(undefined);
-                    }}
-                  >
-                    <option value="">Choose a category</option>
-                    {leaves.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </NativeSelect.Field>
-                </NativeSelect.Root>
+                <FpCategoryCombobox
+                  options={categoryOptions}
+                  value={categoryId}
+                  onValueChange={(next) => {
+                    setCategoryId(next);
+                    setMatches(undefined);
+                  }}
+                  placeholder="Choose a category"
+                  ariaLabel="Category"
+                />
                 <Field.HelperText>A matching transaction is assigned to this category.</Field.HelperText>
               </Field.Root>
               <FpFilterRuleFields draft={draft} onChange={changeDraft} />

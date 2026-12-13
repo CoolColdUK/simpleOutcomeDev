@@ -1,9 +1,9 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Badge, Button, HStack, IconButton, NativeSelect, Stack, Table, Text} from '@chakra-ui/react';
+import {Badge, HStack, IconButton, NativeSelect, Stack, Table, Text} from '@chakra-ui/react';
 import {listFpAutoAssignCategoryMatches, type FpCategoryRule} from '@so/model';
-import {ArchiveIcon, RestoreIcon, SplitIcon, TagsIcon} from '@so/component';
+import {ArchiveIcon, FilterIcon, RestoreIcon, SplitIcon, TagsIcon} from '@so/component';
 import AppIconTooltip from '@/components/app/AppIconTooltip';
 import formatFpMoney from '@/lib/fp/formatFpMoney';
 import type {DbFpAccount} from '@/lib/api/db/mapDbFpAccount';
@@ -177,9 +177,16 @@ export default function FpTransactionTable({
               <Table.Cell>
                 <HStack gap={0} justify="flex-end">
                   {canCreateFilter ? (
-                    <Button size="xs" variant="ghost" onClick={() => onCreateFilter(t)}>
-                      Filter
-                    </Button>
+                    <AppIconTooltip label="Filter">
+                      <IconButton
+                        aria-label="Filter"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => onCreateFilter(t)}
+                      >
+                        <FilterIcon size={16} />
+                      </IconButton>
+                    </AppIconTooltip>
                   ) : null}
                   {canUpdate ? (
                     <AppIconTooltip label={t.archived ? 'Restore from archive' : 'Archive'}>

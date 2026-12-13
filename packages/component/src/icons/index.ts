@@ -26,6 +26,7 @@ export * from './EyeOffIcon';
 export * from './ChromeExtensionIcon';
 export * from './InboxIcon';
 export * from './FastForwardIcon';
+export * from './FilterIcon';
 export * from './GripDotsIcon';
 export * from './HistoryIcon';
 export * from './HomeIcon';
