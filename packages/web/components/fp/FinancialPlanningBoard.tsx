@@ -22,12 +22,15 @@ import bulkUpdateDbFpTransactionCategory from '@/lib/api/db/bulkUpdateDbFpTransa
 import confirmDbFpTransactions from '@/lib/api/db/confirmDbFpTransactions';
 import updateDbFpTransaction from '@/lib/api/db/updateDbFpTransaction';
 import listDbFpCategories from '@/lib/api/db/listDbFpCategories';
+import listDbFpFilters from '@/lib/api/db/listDbFpFilters';
+import deleteDbFpFilter from '@/lib/api/db/deleteDbFpFilter';
 import undoDbFpImport from '@/lib/api/db/undoDbFpImport';
 import deleteDbFpAccount from '@/lib/api/db/deleteDbFpAccount';
 import deleteDbFpCategory from '@/lib/api/db/deleteDbFpCategory';
 import deleteDbFpParser from '@/lib/api/db/deleteDbFpParser';
 import type {DbFpAccount} from '@/lib/api/db/mapDbFpAccount';
 import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
+import type {DbFpFilter} from '@/lib/api/db/mapDbFpFilter';
 import type {DbFpTransaction} from '@/lib/api/db/mapDbFpTransaction';
 import type {DbFpParser} from '@/lib/api/db/mapDbFpParser';
 import type {DbFpImport} from '@/lib/api/db/mapDbFpImport';
@@ -45,10 +48,13 @@ import FpSplitDialog from '@/components/fp/FpSplitDialog';
 import FpLedgerPanel from '@/components/fp/FpLedgerPanel';
 import FpAccountPage from '@/components/fp/FpAccountPage';
 import FpCategoryPage from '@/components/fp/FpCategoryPage';
+import FpFilterPage from '@/components/fp/FpFilterPage';
+import FpFilterDialog from '@/components/fp/FpFilterDialog';
 import FpParserPage from '@/components/fp/FpParserPage';
 import FpImportPage from '@/components/fp/FpImportPage';
 import FpAutoAssignPreviewDialog from '@/components/fp/FpAutoAssignPreviewDialog';
 import {FP_CATEGORY_FILTER_ALL} from '@/lib/fp/fpCategoryFilter';
+import fpRulesFromFilters from '@/lib/fp/fpRulesFromFilters';
 
 export interface FinancialPlanningBoardProps {
   readonly podId: string;
@@ -105,6 +111,7 @@ export default function FinancialPlanningBoard({
   const [accounts, setAccounts] = useState<readonly DbFpAccount[]>([]);
   const [balances, setBalances] = useState<Record<string, number>>({});
   const [categories, setCategories] = useState<readonly DbFpCategory[]>([]);
+  const [filters, setFilters] = useState<readonly DbFpFilter[]>([]);
   const [transactions, setTransactions] = useState<readonly DbFpTransaction[]>([]);
   const [parsers, setParsers] = useState<readonly DbFpParser[]>([]);
   const [imports, setImports] = useState<readonly DbFpImport[]>([]);
@@ -127,6 +134,9 @@ export default function FinancialPlanningBoard({
   const [autoAssignCategoryId, setAutoAssignCategoryId] = useState<string | undefined>(undefined);
   const [autoAssignMode, setAutoAssignMode] = useState<'uncategorised' | 'misassigned'>('uncategorised');
   const [refreshingCategories, setRefreshingCategories] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [editingFilter, setEditingFilter] = useState<DbFpFilter | undefined>(undefined);
+  const [filterSeed, setFilterSeed] = useState<DbFpTransaction | undefined>(undefined);
 
   const updateLedgerUrl = useCallback(
     (updates: Readonly<Record<string, string | undefined>>): void => {
@@ -185,9 +195,10 @@ export default function FinancialPlanningBoard({
 
   const load = useCallback(async (): Promise<void> => {
     setError('');
-    const [acc, cats, txs, pars, imps, files, set] = await Promise.all([
+    const [acc, cats, storedFilters, txs, pars, imps, files, set] = await Promise.all([
       listDbFpAccounts(podId),
       listDbFpCategories(podId),
+      listDbFpFilters(podId),
       listDbFpTransactions(podId, {
         startDate: range.start,
         endDate: range.end,
@@ -201,6 +212,7 @@ export default function FinancialPlanningBoard({
     ]);
     setAccounts(acc);
     setCategories(cats);
+    setFilters(storedFilters);
     setTransactions(txs);
     setParsers(pars);
     setImports(imps);
@@ -227,6 +239,7 @@ export default function FinancialPlanningBoard({
     setImports,
     setImportFiles,
     setSetting,
+    setFilters,
     setBalances,
   ]);
 
@@ -251,6 +264,12 @@ export default function FinancialPlanningBoard({
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.sortOrder - b.sortOrder),
     [categories],
+  );
+
+  const categoryRules = useMemo(() => fpRulesFromFilters(sortedCategories, filters), [sortedCategories, filters]);
+  const categoryIdsWithRules = useMemo(
+    () => new Set(filters.map((filter) => filter.categoryId)),
+    [filters],
   );
 
   const toggle = (id: string): void => {
@@ -295,6 +314,7 @@ export default function FinancialPlanningBoard({
           <Tabs.Trigger value="ledger">Ledger</Tabs.Trigger>
           <Tabs.Trigger value="accounts">Accounts</Tabs.Trigger>
           <Tabs.Trigger value="categories">Categories</Tabs.Trigger>
+          <Tabs.Trigger value="filters">Filters</Tabs.Trigger>
           <Tabs.Trigger value="parsers">Parsers</Tabs.Trigger>
           <Tabs.Trigger value="imports">Imports</Tabs.Trigger>
         </Tabs.List>
@@ -368,6 +388,13 @@ export default function FinancialPlanningBoard({
               setSplitId(id);
               setSplitDate(date);
             }}
+            categoryRules={categoryRules}
+            canCreateFilter={can(FpResource.CATEGORY, FpAction.CREATE)}
+            onCreateFilter={(transaction) => {
+              setEditingFilter(undefined);
+              setFilterSeed(transaction);
+              setFilterOpen(true);
+            }}
           />
         </Tabs.Content>
         <Tabs.Content value="accounts">
@@ -400,6 +427,7 @@ export default function FinancialPlanningBoard({
             canUpdate={can(FpResource.CATEGORY, FpAction.UPDATE)}
             canDelete={can(FpResource.CATEGORY, FpAction.DELETE)}
             canRunRules={can(FpResource.TRANSACTION, FpAction.UPDATE)}
+            categoryIdsWithRules={categoryIdsWithRules}
             onAdd={() => {
               setEditingCategory(undefined);
               setCategoryOpen(true);
@@ -424,6 +452,29 @@ export default function FinancialPlanningBoard({
               setAutoAssignOpen(true);
             }}
             onViewTransactions={(category) => openCategoryTransactions(category.id)}
+          />
+        </Tabs.Content>
+        <Tabs.Content value="filters">
+          <FpFilterPage
+            filters={filters}
+            categories={sortedCategories}
+            canCreate={can(FpResource.CATEGORY, FpAction.CREATE)}
+            canUpdate={can(FpResource.CATEGORY, FpAction.UPDATE)}
+            onAdd={() => {
+              setEditingFilter(undefined);
+              setFilterSeed(undefined);
+              setFilterOpen(true);
+            }}
+            onEdit={(filter) => {
+              setEditingFilter(filter);
+              setFilterSeed(undefined);
+              setFilterOpen(true);
+            }}
+            onDelete={(filter) => {
+              if (window.confirm('Delete this filter?')) {
+                runOrError(() => deleteDbFpFilter(filter.id).then(() => load()));
+              }
+            }}
           />
         </Tabs.Content>
         <Tabs.Content value="parsers">
@@ -482,6 +533,21 @@ export default function FinancialPlanningBoard({
         onClose={() => {
           setCategoryOpen(false);
           setEditingCategory(undefined);
+        }}
+        onSaved={() => void load()}
+      />
+      <FpFilterDialog
+        open={filterOpen}
+        podId={podId}
+        categories={sortedCategories}
+        currency={currency}
+        filter={editingFilter}
+        seed={filterSeed}
+        canAssign={can(FpResource.TRANSACTION, FpAction.UPDATE)}
+        onClose={() => {
+          setFilterOpen(false);
+          setEditingFilter(undefined);
+          setFilterSeed(undefined);
         }}
         onSaved={() => void load()}
       />

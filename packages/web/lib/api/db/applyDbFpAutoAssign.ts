@@ -1,14 +1,17 @@
 import {buildFpAutoAssignPreview} from '@so/model';
 import listDbFpCategories from '@/lib/api/db/listDbFpCategories';
+import listDbFpFilters from '@/lib/api/db/listDbFpFilters';
 import listDbFpTransactions from '@/lib/api/db/listDbFpTransactions';
 import applyDbFpAutoAssignUpdates from '@/lib/api/db/applyDbFpAutoAssignUpdates';
+import fpRulesFromFilters from '@/lib/fp/fpRulesFromFilters';
 
 export default async function applyDbFpAutoAssign(podId: string): Promise<number> {
-  const [categories, transactions] = await Promise.all([
+  const [categories, filters, transactions] = await Promise.all([
     listDbFpCategories(podId),
+    listDbFpFilters(podId),
     listDbFpTransactions(podId, {onlyUncategorised: true, archived: false}),
   ]);
-  const rules = categories.map((c) => ({id: c.id, filters: c.filters, isGroup: c.isGroup}));
+  const rules = fpRulesFromFilters(categories, filters);
   const updates = buildFpAutoAssignPreview(
     transactions.map((t) => ({
       id: t.id,

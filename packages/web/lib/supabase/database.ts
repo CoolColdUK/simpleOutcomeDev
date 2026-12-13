@@ -334,7 +334,6 @@ export interface Database {
           favourite: boolean;
           sort_order: number;
           colour: string | null;
-          filters: unknown;
           is_group: boolean;
           parent_id: string | null;
           created_at: string;
@@ -350,7 +349,6 @@ export interface Database {
           favourite?: boolean;
           sort_order?: number;
           colour?: string | null;
-          filters?: unknown;
           is_group?: boolean;
           parent_id?: string | null;
         };
@@ -362,9 +360,32 @@ export interface Database {
           favourite?: boolean;
           sort_order?: number;
           colour?: string | null;
-          filters?: unknown;
           is_group?: boolean;
           parent_id?: string | null;
+        };
+        Relationships: [];
+      };
+      fp_filter: {
+        Row: {
+          id: string;
+          pod_id: string;
+          category_id: string;
+          rule: string;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          pod_id: string;
+          category_id: string;
+          rule: string;
+          sort_order?: number;
+        };
+        Update: {
+          category_id?: string;
+          rule?: string;
+          sort_order?: number;
         };
         Relationships: [];
       };

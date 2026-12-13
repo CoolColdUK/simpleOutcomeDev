@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Badge, HStack, IconButton, NativeSelect, Stack, Table, Text} from '@chakra-ui/react';
+import {Badge, Button, HStack, IconButton, NativeSelect, Stack, Table, Text} from '@chakra-ui/react';
 import {listFpAutoAssignCategoryMatches, type FpCategoryRule} from '@so/model';
 import {ArchiveIcon, RestoreIcon, SplitIcon, TagsIcon} from '@so/component';
 import AppIconTooltip from '@/components/app/AppIconTooltip';
@@ -21,6 +21,9 @@ export interface FpTransactionTableProps {
   readonly onArchive: (id: string) => void;
   readonly onSplit: (id: string, date: string) => void;
   readonly onAssignCategory: (transactionId: string, categoryId: string | undefined) => Promise<void>;
+  readonly categoryRules: readonly FpCategoryRule[];
+  readonly canCreateFilter: boolean;
+  readonly onCreateFilter: (transaction: DbFpTransaction) => void;
   readonly canUpdate: boolean;
   readonly canSplit: boolean;
 }
@@ -60,16 +63,13 @@ export default function FpTransactionTable({
   onArchive,
   onSplit,
   onAssignCategory,
+  categoryRules,
+  canCreateFilter,
+  onCreateFilter,
   canUpdate,
   canSplit,
 }: FpTransactionTableProps) {
   const [categoryDialogTx, setCategoryDialogTx] = useState<DbFpTransaction | undefined>(undefined);
-
-  const categoryRules = useMemo(
-    (): readonly FpCategoryRule[] =>
-      categories.map((c) => ({id: c.id, filters: c.filters, isGroup: c.isGroup})),
-    [categories],
-  );
 
   const ambiguousMatchesByTxId = useMemo(() => {
     const map: Record<string, readonly string[]> = {};
@@ -176,6 +176,11 @@ export default function FpTransactionTable({
               </Table.Cell>
               <Table.Cell>
                 <HStack gap={0} justify="flex-end">
+                  {canCreateFilter ? (
+                    <Button size="xs" variant="ghost" onClick={() => onCreateFilter(t)}>
+                      Filter
+                    </Button>
+                  ) : null}
                   {canUpdate ? (
                     <AppIconTooltip label={t.archived ? 'Restore from archive' : 'Archive'}>
                       <IconButton

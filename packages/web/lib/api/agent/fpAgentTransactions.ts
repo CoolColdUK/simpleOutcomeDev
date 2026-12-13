@@ -18,6 +18,7 @@ import {FP_TX_COLUMNS, fpCall, ownedFpRow} from '@/lib/api/agent/fpAgentCall';
 import {requirePodAgent, type AgentContext} from '@/lib/api/agent/loadAgentContext';
 import {mapDbFpCategory} from '@/lib/api/db/mapDbFpCategory';
 import {mapDbFpTransaction} from '@/lib/api/db/mapDbFpTransaction';
+import fpRulesFromFilters from '@/lib/fp/fpRulesFromFilters';
 
 export async function listAgentFpTransactions(request: Request, input: unknown): Promise<AgentResult<{readonly transactions: readonly unknown[]}>> {
   const parsed = safeParseSchema(agentFpTransactionWriteSchema, input);
@@ -229,26 +230,35 @@ export async function confirmAgentFpTransactions(request: Request, input: unknow
 }
 
 async function loadAutoAssign(ctx: AgentContext, podId: string) {
-  const [categories, transactions] = await Promise.all([
+  const [categories, filterRows, transactions] = await Promise.all([
     ctx.supabase
       .from('fp_category')
-      .select('id, pod_id, name, direction, budget_amount, budget_period, favourite, sort_order, colour, filters, is_group, parent_id')
+      .select('id, pod_id, name, direction, budget_amount, budget_period, favourite, sort_order, colour, is_group, parent_id')
       .eq('pod_id', podId),
+    ctx.supabase
+      .from('fp_filter')
+      .select('category_id, rule, sort_order')
+      .eq('pod_id', podId)
+      .order('sort_order', {ascending: true})
+      .order('created_at', {ascending: true}),
     ctx.supabase.from('fp_transaction').select(FP_TX_COLUMNS).eq('pod_id', podId),
   ]);
   const categoriesErr = dbErr(categories.error);
   if (categoriesErr !== undefined) {
     return categoriesErr;
   }
+  const filterRowsErr = dbErr(filterRows.error);
+  if (filterRowsErr !== undefined) {
+    return filterRowsErr;
+  }
   const transactionsErr = dbErr(transactions.error);
   if (transactionsErr !== undefined) {
     return transactionsErr;
   }
-  const rules = (categories.data ?? []).map(mapDbFpCategory).map((category) => ({
-    id: category.id,
-    filters: category.filters,
-    isGroup: category.isGroup,
-  }));
+  const rules = fpRulesFromFilters(
+    (categories.data ?? []).map(mapDbFpCategory),
+    (filterRows.data ?? []).map((filter) => ({categoryId: filter.category_id, rule: filter.rule})),
+  );
   const txs = (transactions.data ?? []).map(mapDbFpTransaction);
   return agentOk(
     buildFpAutoAssignPreview(

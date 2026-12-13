@@ -3,7 +3,7 @@
 import {useMemo, useState} from 'react';
 import {Button, HStack, Input, NativeSelect, Stack, Switch, Tabs, Text} from '@chakra-ui/react';
 import {RefreshIcon} from '@so/component';
-import {FpAction, FpResource} from '@so/model';
+import {FpAction, FpResource, type FpCategoryRule} from '@so/model';
 import type {DbFpAccount} from '@/lib/api/db/mapDbFpAccount';
 import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
 import type {DbFpTransaction} from '@/lib/api/db/mapDbFpTransaction';
@@ -16,6 +16,7 @@ import {
   FP_CATEGORY_FILTER_UNCATEGORISED,
   transactionMatchesFpCategoryFilter,
 } from '@/lib/fp/fpCategoryFilter';
+import matchesFpDescriptionQuery from '@/lib/fp/matchesFpDescriptionQuery';
 import FpCategoryAssignSelect from '@/components/fp/FpCategoryAssignSelect';
 import FpReportPanel from '@/components/fp/FpReportPanel';
 import FpTransactionTable from '@/components/fp/FpTransactionTable';
@@ -57,6 +58,9 @@ export interface FpLedgerPanelProps {
   readonly onConfirm: () => void;
   readonly onArchive: (id: string) => void;
   readonly onSplit: (id: string, date: string) => void;
+  readonly categoryRules: readonly FpCategoryRule[];
+  readonly canCreateFilter: boolean;
+  readonly onCreateFilter: (transaction: DbFpTransaction) => void;
 }
 
 function parsePageSize(value: string): FpTransactionPageSize {
@@ -109,21 +113,29 @@ export default function FpLedgerPanel({
   onConfirm,
   onArchive,
   onSplit,
+  categoryRules,
+  canCreateFilter,
+  onCreateFilter,
 }: FpLedgerPanelProps) {
   const filteredByCategory = useMemo(
     () => transactions.filter((t) => transactionMatchesFpCategoryFilter(t.categoryId, categoryFilter)),
     [transactions, categoryFilter],
   );
+  const [descriptionQuery, setDescriptionQuery] = useState('');
+  const searchedTransactions = useMemo(
+    () => filteredByCategory.filter((transaction) => matchesFpDescriptionQuery(transaction.description, descriptionQuery)),
+    [filteredByCategory, descriptionQuery],
+  );
   const monthOptions = useMemo(() => fpMonthSelectOptions(48, 3), []);
   const selectedMonth = customRange.month ?? dayjs().format('YYYY-MM');
-  const listVersion = `${categoryFilter}|${accountFilter}|${preset}|${start ?? ''}|${end ?? ''}|${showArchived}|${transactions.length}`;
+  const listVersion = `${categoryFilter}|${accountFilter}|${preset}|${start ?? ''}|${end ?? ''}|${showArchived}|${transactions.length}|${descriptionQuery}`;
   const [pagination, setPagination] = useState({
     version: listVersion,
     page: 1,
     pageSize: 10 as FpTransactionPageSize,
   });
   const pageSize = pagination.pageSize;
-  const pageCount = pageCountBeforeClamp(filteredByCategory.length, pageSize);
+  const pageCount = pageCountBeforeClamp(searchedTransactions.length, pageSize);
   const page =
     pagination.version === listVersion ? Math.min(Math.max(1, pagination.page), pageCount) : 1;
 
@@ -137,16 +149,16 @@ export default function FpLedgerPanel({
 
   const pagedTransactions = useMemo(() => {
     if (pageSize === 'all') {
-      return filteredByCategory;
+      return searchedTransactions;
     }
     const startIndex = (page - 1) * pageSize;
-    return filteredByCategory.slice(startIndex, startIndex + pageSize);
-  }, [filteredByCategory, page, pageSize]);
+    return searchedTransactions.slice(startIndex, startIndex + pageSize);
+  }, [searchedTransactions, page, pageSize]);
 
   const downloadCsv = (): void => {
     const stamp = start ?? 'export';
     downloadFpTransactionsCsv(
-      filteredByCategory,
+      searchedTransactions,
       accounts,
       categories,
       `fp-transactions-${stamp}.csv`,
@@ -307,8 +319,16 @@ export default function FpLedgerPanel({
                     <option value="all">All</option>
                   </NativeSelect.Field>
                 </NativeSelect.Root>
+                <Input
+                  size="sm"
+                  maxW="240px"
+                  value={descriptionQuery}
+                  placeholder="Search description"
+                  aria-label="Search description"
+                  onChange={(event) => setDescriptionQuery(event.target.value)}
+                />
                 <Text fontSize="sm" color="fg.muted">
-                  {filteredByCategory.length} transaction(s)
+                  {searchedTransactions.length} transaction(s)
                 </Text>
               </HStack>
               <HStack gap={2}>
@@ -336,10 +356,13 @@ export default function FpLedgerPanel({
               onAssignCategory={onAssignTransactionCategory}
               onArchive={onArchive}
               onSplit={onSplit}
+              categoryRules={categoryRules}
+              canCreateFilter={canCreateFilter}
+              onCreateFilter={onCreateFilter}
               canUpdate={can(FpResource.TRANSACTION, FpAction.UPDATE)}
               canSplit={can(FpResource.BILL_SPLIT, FpAction.CREATE)}
             />
-            {pageSize !== 'all' && filteredByCategory.length > pageSize ? (
+            {pageSize !== 'all' && searchedTransactions.length > pageSize ? (
               <HStack gap={2}>
                 <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                   Previous

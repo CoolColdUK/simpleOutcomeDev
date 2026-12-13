@@ -1,4 +1,4 @@
-import {FpBudgetPeriod, FpCategoryDirection, parseFpCategoryFilters, type FpCategoryFilter} from '@so/model';
+import {FpBudgetPeriod, FpCategoryDirection} from '@so/model';
 
 export interface DbFpCategory {
   readonly id: string;
@@ -10,7 +10,6 @@ export interface DbFpCategory {
   readonly favourite: boolean;
   readonly sortOrder: number;
   readonly colour?: string;
-  readonly filters: readonly FpCategoryFilter[];
   readonly isGroup: boolean;
   readonly parentId?: string;
 }
@@ -25,11 +24,9 @@ export function mapDbFpCategory(row: {
   readonly favourite: boolean;
   readonly sort_order: number;
   readonly colour: string | null;
-  readonly filters: unknown;
   readonly is_group: boolean;
   readonly parent_id: string | null;
 }): DbFpCategory {
-  const filters = parseFpCategoryFilters(row.filters);
   return {
     id: row.id,
     podId: row.pod_id,
@@ -40,7 +37,6 @@ export function mapDbFpCategory(row: {
     favourite: row.favourite,
     sortOrder: row.sort_order,
     colour: row.colour ?? undefined,
-    filters,
     isGroup: row.is_group,
     parentId: row.parent_id ?? undefined,
   };

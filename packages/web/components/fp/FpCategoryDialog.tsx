@@ -18,17 +18,10 @@ import {
   Stack,
   Switch,
 } from '@chakra-ui/react';
-import {
-  FpBudgetPeriod,
-  FpCategoryDirection,
-  fpCategoryDirectionLabel,
-  parseFpName,
-  type FpCategoryFilter,
-} from '@so/model';
+import {FpBudgetPeriod, FpCategoryDirection, fpCategoryDirectionLabel, parseFpName} from '@so/model';
 import createDbFpCategory from '@/lib/api/db/createDbFpCategory';
 import updateDbFpCategory from '@/lib/api/db/updateDbFpCategory';
 import type {DbFpCategory} from '@/lib/api/db/mapDbFpCategory';
-import FpCategoryDialogAutoAssign from '@/components/fp/FpCategoryDialogAutoAssign';
 
 export interface FpCategoryDialogProps {
   readonly open: boolean;
@@ -60,7 +53,6 @@ function FpCategoryDialogBody({
     category?.direction ?? FpCategoryDirection.EXPENSE,
   );
   const [parentId, setParentId] = useState(category?.parentId ?? '');
-  const [filters, setFilters] = useState<readonly FpCategoryFilter[]>(category?.filters ?? []);
   const [budget, setBudget] = useState(category?.budgetAmount === undefined ? '' : String(category.budgetAmount));
   const [period, setPeriod] = useState<FpBudgetPeriod | ''>(category?.budgetPeriod ?? '');
   const [favourite, setFavourite] = useState(category?.favourite ?? false);
@@ -80,7 +72,6 @@ function FpCategoryDialogBody({
         await createDbFpCategory(podId, parsedName, direction, {
           isGroup,
           parentId: resolvedParentId,
-          filters: isGroup ? [] : filters,
           budgetAmount: isGroup ? undefined : budgetAmount,
           budgetPeriod: isGroup ? undefined : budgetPeriod,
           favourite,
@@ -95,7 +86,6 @@ function FpCategoryDialogBody({
           ...(isGroup
             ? {}
             : {
-                filters,
                 ...(resolvedParentId === undefined ? {clearParent: true} : {parentId: resolvedParentId}),
                 ...(budgetAmount === undefined || budgetPeriod === undefined
                   ? {clearBudget: true}
@@ -172,7 +162,6 @@ function FpCategoryDialogBody({
                       </NativeSelect.Field>
                     </NativeSelect.Root>
                   </Field.Root>
-                  <FpCategoryDialogAutoAssign filters={filters} onChange={setFilters} />
                   <Field.Root>
                     <Field.Label>Budget amount (optional)</Field.Label>
                     <Input type="number" value={budget} onChange={(e) => setBudget(e.target.value)} />

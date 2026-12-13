@@ -1,4 +1,4 @@
-import {parseFpName, type FpBudgetPeriod, type FpCategoryDirection, type FpCategoryFilter} from '@so/model';
+import {parseFpName, type FpBudgetPeriod, type FpCategoryDirection} from '@so/model';
 import getSupabaseBrowserClient from '@/lib/supabase/getSupabaseBrowserClient';
 import throwIfSupabaseError from '@/lib/api/db/throwIfSupabaseError';
 
@@ -10,7 +10,6 @@ export interface UpdateDbFpCategoryInput {
   readonly clearBudget?: boolean;
   readonly favourite?: boolean;
   readonly sortOrder?: number;
-  readonly filters?: readonly FpCategoryFilter[];
   readonly isGroup?: boolean;
   readonly parentId?: string | undefined;
   readonly clearParent?: boolean;
@@ -25,7 +24,6 @@ export default async function updateDbFpCategory(categoryId: string, input: Upda
     budget_period?: string | null;
     favourite?: boolean;
     sort_order?: number;
-    filters?: FpCategoryFilter[];
     is_group?: boolean;
     parent_id?: string | null;
   } = {};
@@ -40,7 +38,6 @@ export default async function updateDbFpCategory(categoryId: string, input: Upda
     patch.parent_id = null;
     patch.budget_amount = null;
     patch.budget_period = null;
-    patch.filters = [];
   } else {
     if (input.isGroup === false) {
       patch.is_group = false;
@@ -55,9 +52,6 @@ export default async function updateDbFpCategory(categoryId: string, input: Upda
       if (input.budgetPeriod !== undefined) {
         patch.budget_period = input.budgetPeriod;
       }
-    }
-    if (input.filters !== undefined) {
-      patch.filters = [...input.filters];
     }
     if (input.clearParent === true) {
       patch.parent_id = null;

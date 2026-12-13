@@ -1,4 +1,4 @@
-import {parseFpName, type FpBudgetPeriod, type FpCategoryDirection, type FpCategoryFilter} from '@so/model';
+import {parseFpName, type FpBudgetPeriod, type FpCategoryDirection} from '@so/model';
 import getSupabaseBrowserClient from '@/lib/supabase/getSupabaseBrowserClient';
 import throwIfSupabaseError from '@/lib/api/db/throwIfSupabaseError';
 
@@ -10,7 +10,6 @@ export default async function createDbFpCategory(
     readonly budgetAmount?: number;
     readonly budgetPeriod?: FpBudgetPeriod;
     readonly favourite?: boolean;
-    readonly filters?: readonly FpCategoryFilter[];
     readonly isGroup?: boolean;
     readonly parentId?: string;
   },
@@ -29,7 +28,6 @@ export default async function createDbFpCategory(
       budget_amount: isGroup ? undefined : options?.budgetAmount,
       budget_period: isGroup ? undefined : options?.budgetPeriod,
       favourite: options?.favourite ?? false,
-      filters: isGroup ? [] : (options?.filters ?? []),
       is_group: isGroup,
       parent_id: isGroup ? undefined : options?.parentId,
     })

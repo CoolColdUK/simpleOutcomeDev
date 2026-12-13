@@ -7,11 +7,12 @@ import {
   FpResource,
   safeParseSchema,
 } from '@so/model';
-import {agentErr, agentOk, agentValidation, dbErr, type AgentResult} from '@/lib/api/agent/agentResult';
+import {agentErr, agentOk, agentValidation, dbErr, type AgentErr, type AgentResult} from '@/lib/api/agent/agentResult';
 import {fpCall, ownedFpRow} from '@/lib/api/agent/fpAgentCall';
-import {requirePodAgent} from '@/lib/api/agent/loadAgentContext';
+import {requirePodAgent, type AgentContext} from '@/lib/api/agent/loadAgentContext';
 import {mapDbFpAccount} from '@/lib/api/db/mapDbFpAccount';
 import {mapDbFpCategory} from '@/lib/api/db/mapDbFpCategory';
+import canonicalFpFilterRules from '@/lib/fp/canonicalFpFilterRules';
 
 export async function listAgentFpAccounts(request: Request, input: unknown): Promise<AgentResult<{readonly accounts: readonly unknown[]}>> {
   const parsed = safeParseSchema(agentPodIdSchema, input);
@@ -139,7 +140,7 @@ export async function listAgentFpCategories(request: Request, input: unknown): P
   }
   const rows = await ctx.data.supabase
     .from('fp_category')
-    .select('id, pod_id, name, direction, budget_amount, budget_period, favourite, sort_order, colour, filters, is_group, parent_id')
+    .select('id, pod_id, name, direction, budget_amount, budget_period, favourite, sort_order, colour, is_group, parent_id')
     .eq('pod_id', parsed.value.podId)
     .order('sort_order', {ascending: true})
     .order('name', {ascending: true});
@@ -147,7 +148,23 @@ export async function listAgentFpCategories(request: Request, input: unknown): P
   if (rowsErr !== undefined) {
     return rowsErr;
   }
-  return agentOk({categories: (rows.data ?? []).map(mapDbFpCategory)});
+  const filterRows = await ctx.data.supabase
+    .from('fp_filter')
+    .select('category_id, rule, sort_order')
+    .eq('pod_id', parsed.value.podId)
+    .order('sort_order', {ascending: true})
+    .order('created_at', {ascending: true});
+  const filterRowsErr = dbErr(filterRows.error);
+  if (filterRowsErr !== undefined) {
+    return filterRowsErr;
+  }
+  const stored = filterRows.data ?? [];
+  return agentOk({
+    categories: (rows.data ?? []).map(mapDbFpCategory).map((category) => ({
+      ...category,
+      filters: stored.filter((filter) => filter.category_id === category.id).map((filter) => filter.rule),
+    })),
+  });
 }
 
 export async function createAgentFpCategory(request: Request, input: unknown): Promise<AgentResult<{readonly id: string}>> {
@@ -166,6 +183,10 @@ export async function createAgentFpCategory(request: Request, input: unknown): P
   if (isGroup && parsed.value.parentId !== undefined && parsed.value.parentId !== null) {
     return agentValidation('group categories cannot have a parent');
   }
+  const rules = isGroup ? [] : canonicalFpFilterRules(parsed.value.filters ?? []);
+  if (rules === undefined) {
+    return agentValidation('One or more filters are not valid rules');
+  }
   const inserted = await ctx.data.supabase
     .from('fp_category')
     .insert({
@@ -175,7 +196,6 @@ export async function createAgentFpCategory(request: Request, input: unknown): P
       budget_amount: isGroup ? null : parsed.value.budgetAmount ?? null,
       budget_period: isGroup ? null : parsed.value.budgetPeriod ?? null,
       favourite: parsed.value.favourite ?? false,
-      filters: isGroup ? [] : [...(parsed.value.filters ?? [])],
       is_group: isGroup,
       parent_id: isGroup ? null : parsed.value.parentId ?? null,
       sort_order: parsed.value.sortOrder,
@@ -185,6 +205,10 @@ export async function createAgentFpCategory(request: Request, input: unknown): P
   const insertedErr = dbErr(inserted.error);
   if (insertedErr !== undefined || inserted.data === null) {
     return insertedErr ?? agentErr(500, 'error', 'Request failed');
+  }
+  const written = await replaceAgentFpFilters(ctx.data.supabase, parsed.value.podId, inserted.data.id, rules);
+  if (written !== undefined) {
+    return written;
   }
   return agentOk({id: inserted.data.id});
 }
@@ -207,9 +231,13 @@ export async function updateAgentFpCategory(request: Request, input: unknown): P
     return exists;
   }
   const value = parsed.value;
+  const rules = value.isGroup === true || value.filters === undefined ? undefined : canonicalFpFilterRules(value.filters);
+  if (rules === undefined && value.isGroup !== true && value.filters !== undefined) {
+    return agentValidation('One or more filters are not valid rules');
+  }
   const groupPatch =
     value.isGroup === true
-      ? {is_group: true, parent_id: null, budget_amount: null, budget_period: null, filters: []}
+      ? {is_group: true, parent_id: null, budget_amount: null, budget_period: null}
       : {
           ...(value.isGroup === false ? {is_group: false} : {}),
           ...(value.clearBudget === true
@@ -218,7 +246,6 @@ export async function updateAgentFpCategory(request: Request, input: unknown): P
                 ...(value.budgetAmount === undefined ? {} : {budget_amount: value.budgetAmount}),
                 ...(value.budgetPeriod === undefined ? {} : {budget_period: value.budgetPeriod}),
               }),
-          ...(value.filters === undefined ? {} : {filters: [...value.filters]}),
           ...(value.clearParent === true ? {parent_id: null} : value.parentId === undefined ? {} : {parent_id: value.parentId}),
         };
   const patch = {
@@ -233,7 +260,38 @@ export async function updateAgentFpCategory(request: Request, input: unknown): P
   if (updatedErr !== undefined) {
     return updatedErr;
   }
+  if (rules !== undefined) {
+    const written = await replaceAgentFpFilters(ctx.data.supabase, value.podId, categoryId, rules);
+    if (written !== undefined) {
+      return written;
+    }
+  }
   return agentOk({id: categoryId});
+}
+
+async function replaceAgentFpFilters(
+  supabase: AgentContext['supabase'],
+  podId: string,
+  categoryId: string,
+  rules: readonly string[],
+): Promise<AgentErr | undefined> {
+  const removed = await supabase.from('fp_filter').delete().eq('pod_id', podId).eq('category_id', categoryId);
+  const removedErr = dbErr(removed.error);
+  if (removedErr !== undefined) {
+    return removedErr;
+  }
+  if (rules.length === 0) {
+    return undefined;
+  }
+  const inserted = await supabase.from('fp_filter').insert(
+    rules.map((rule, sortOrder) => ({
+      pod_id: podId,
+      category_id: categoryId,
+      rule,
+      sort_order: sortOrder,
+    })),
+  );
+  return dbErr(inserted.error);
 }
 
 export async function deleteAgentFpCategory(request: Request, input: unknown): Promise<AgentResult<{readonly id: string}>> {

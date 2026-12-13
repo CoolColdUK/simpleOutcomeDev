@@ -13,6 +13,7 @@ export interface FpCategoryPageProps {
   readonly canUpdate: boolean;
   readonly canDelete: boolean;
   readonly canRunRules: boolean;
+  readonly categoryIdsWithRules: ReadonlySet<string>;
   readonly onAdd: () => void;
   readonly onEdit: (category: DbFpCategory) => void;
   readonly onDelete: (category: DbFpCategory) => void;
@@ -27,6 +28,7 @@ export default function FpCategoryPage({
   canUpdate,
   canDelete,
   canRunRules,
+  categoryIdsWithRules,
   onAdd,
   onEdit,
   onDelete,
@@ -87,7 +89,7 @@ export default function FpCategoryPage({
                       </IconButton>
                     </AppIconTooltip>
                   ) : null}
-                  {canRunRules && !category.isGroup && category.filters.length > 0 ? (
+                  {canRunRules && !category.isGroup && categoryIdsWithRules.has(category.id) ? (
                     <>
                       <AppIconTooltip label={`Run rules for ${category.name}`}>
                         <IconButton
