@@ -49,11 +49,14 @@ export default function FpCategoryCombobox({
   );
   const itemsKey = useMemo(() => items.map((item) => `${item.value}\u0000${item.label}`).join('\n'), [items]);
   const itemsRef = useRef(items);
-  itemsRef.current = items;
   const {collection, filter, set} = useListCollection<FpCategoryComboboxItem>({
     initialItems: [...items],
     filter: contains,
   });
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   useEffect(() => {
     set([...itemsRef.current]);
