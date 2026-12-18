@@ -52,6 +52,8 @@ export type {ApiKeyAuthzCode, ApiKeyAuthzResult, AuthorizeApiKeyCallInput} from 
 export {default as effectiveApiKeyPermissions} from './effectiveApiKeyPermissions';
 export type {EffectiveApiKeyPermissions, EffectiveApiKeyPod, EffectiveApiKeySpace, EffectiveApiKeySpaceAccess} from './effectiveApiKeyPermissions';
 export {default as buildApiKeyAiSetupPrompt} from './buildApiKeyAiSetupPrompt';
+export {HOSTED_MCP_ENDPOINTS, HOSTED_MCP_PERMISSIONS_TOOL} from './hostedMcpEndpoints';
+export type {HostedMcpEndpoint} from './hostedMcpEndpoints';
 export {default as safeParseSchema} from './safeParseSchema';
 export {
   agentTodoColumnCreateSchema,

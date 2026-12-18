@@ -127,8 +127,11 @@ describe('buildApiKeyAiSetupPrompt', () => {
     const prompt = buildApiKeyAiSetupPrompt('https://simpleoutcome.dev/');
     expect(prompt).toContain('https://simpleoutcome.dev/api/mcp');
     expect(prompt).toContain('https://simpleoutcome.dev/api/mcp/book');
-    expect(prompt).toContain('upload_book_asset_image');
+    expect(prompt).toContain('https://simpleoutcome.dev/api/mcp/todo');
+    expect(prompt).toContain('get_api_key_permissions');
+    expect(prompt).toContain('tools/list');
     expect(prompt).toContain('${SIMPLEOUTCOME_API_KEY}');
     expect(prompt).not.toContain('so_');
+    expect(prompt).not.toContain('upload_book_asset_image');
   });
 });

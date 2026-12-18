@@ -103,7 +103,7 @@ export default function AccountApiKeysPanel({userId}: AccountApiKeysPanelProps) 
   const [secret, setSecret] = useState<string | undefined>(undefined);
   const [secretVisible, setSecretVisible] = useState(false);
   const [visibleKeyIds, setVisibleKeyIds] = useState<ReadonlySet<string>>(new Set());
-  const [prompt, setPrompt] = useState<string | undefined>(undefined);
+  const [setupPrompt, setSetupPrompt] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
   const [dialogError, setDialogError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -152,7 +152,7 @@ export default function AccountApiKeysPanel({userId}: AccountApiKeysPanelProps) 
         const created = await createDbApiKey(trimmed, parsed.value, kind);
         setSecret(created.secret);
         setSecretVisible(false);
-        setPrompt(buildApiKeyAiSetupPrompt(window.location.origin));
+        setSetupPrompt(buildApiKeyAiSetupPrompt(window.location.origin));
         setCreateOpen(false);
       } else if (keyId !== undefined) {
         await updateDbApiKey(keyId, trimmed, parsed.value, kind);
@@ -207,16 +207,24 @@ export default function AccountApiKeysPanel({userId}: AccountApiKeysPanelProps) 
         Scoped keys only include the actions you turn on. Full access keys can do everything you can do, including access you gain later. Secrets stay hidden until you show them.
       </Text>
       {ready ? (
-        <Button
-          colorPalette="brand"
-          alignSelf="start"
-          onClick={() => {
-            setDialogError('');
-            setCreateOpen(true);
-          }}
-        >
-          Create key
-        </Button>
+        <HStack gap={2} flexWrap="wrap">
+          <Button
+            colorPalette="brand"
+            onClick={() => {
+              setDialogError('');
+              setCreateOpen(true);
+            }}
+          >
+            Create key
+          </Button>
+          <Button
+            variant="outline"
+            colorPalette="brand"
+            onClick={() => setSetupPrompt(buildApiKeyAiSetupPrompt(window.location.origin))}
+          >
+            Show instructions
+          </Button>
+        </HStack>
       ) : (
         <Text color="fg.muted">Loading API keys…</Text>
       )}
@@ -255,7 +263,7 @@ export default function AccountApiKeysPanel({userId}: AccountApiKeysPanelProps) 
           <Alert.Description>{error}</Alert.Description>
         </Alert.Root>
       ) : null}
-      {secret !== undefined && prompt !== undefined ? (
+      {secret !== undefined ? (
         <Stack gap={2} maxW="lg">
           <Alert.Root status="warning">
             <Alert.Description>Copy the secret now, or show it later from this list.</Alert.Description>
@@ -264,8 +272,13 @@ export default function AccountApiKeysPanel({userId}: AccountApiKeysPanelProps) 
           <Button alignSelf="start" variant="outline" colorPalette="brand" onClick={() => void navigator.clipboard.writeText(secret)}>
             Copy secret
           </Button>
-          <Textarea readOnly value={prompt} minH="8rem" />
-          <Button alignSelf="start" variant="outline" colorPalette="brand" onClick={() => void navigator.clipboard.writeText(prompt)}>
+        </Stack>
+      ) : null}
+      {setupPrompt !== undefined ? (
+        <Stack gap={2} maxW="lg">
+          <Text fontWeight="medium">MCP setup instructions</Text>
+          <Textarea readOnly value={setupPrompt} minH="12rem" />
+          <Button alignSelf="start" variant="outline" colorPalette="brand" onClick={() => void navigator.clipboard.writeText(setupPrompt)}>
             Copy MCP setup
           </Button>
         </Stack>
