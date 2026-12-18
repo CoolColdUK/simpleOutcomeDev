@@ -337,9 +337,9 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
                 <TodoListBoardColumn
                   key={column.id}
                   column={column}
-                  cards={taggedCards
-                    .filter((c) => c.columnId === column.id)
-                    .toSorted((a, b) => a.sortOrder - b.sortOrder)}
+                  cards={[...taggedCards.filter((c) => c.columnId === column.id)].sort(
+                    (a, b) => a.sortOrder - b.sortOrder,
+                  )}
                   canManageColumns={manageCols}
                   sortDisabled={dragType === 'card'}
                   userId={userId}
