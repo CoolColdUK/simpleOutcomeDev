@@ -9,7 +9,7 @@ describe('applyTodoCardDrag', () => {
     {id: 'c', columnId: 'doing'},
   ];
 
-  it('reorders within a column when dropping on another card', () => {
+  it('reorders within a column when dropping on another card above', () => {
     expect(
       applyTodoCardDrag({
         cards,
@@ -20,6 +20,38 @@ describe('applyTodoCardDrag', () => {
     ).toEqual([
       {id: 'c', columnId: 'doing'},
       {id: 'b', columnId: 'todo'},
+      {id: 'a', columnId: 'todo'},
+    ]);
+  });
+
+  it('reorders within a column when dropping on another card below', () => {
+    const local = [
+      {id: 'a', columnId: 'todo'},
+      {id: 'b', columnId: 'todo'},
+      {id: 'c', columnId: 'todo'},
+    ];
+    expect(
+      applyTodoCardDrag({
+        cards: local,
+        activeId: 'a',
+        overId: 'b',
+        columnIds,
+      }),
+    ).toEqual([
+      {id: 'b', columnId: 'todo'},
+      {id: 'a', columnId: 'todo'},
+      {id: 'c', columnId: 'todo'},
+    ]);
+    expect(
+      applyTodoCardDrag({
+        cards: local,
+        activeId: 'a',
+        overId: 'c',
+        columnIds,
+      }),
+    ).toEqual([
+      {id: 'b', columnId: 'todo'},
+      {id: 'c', columnId: 'todo'},
       {id: 'a', columnId: 'todo'},
     ]);
   });

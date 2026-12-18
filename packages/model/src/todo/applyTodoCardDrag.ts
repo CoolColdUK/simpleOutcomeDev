@@ -26,6 +26,16 @@ function destColumnId(
   return cards.find((c) => c.id === overId)?.columnId;
 }
 
+function moveItem<T>(items: readonly T[], from: number, to: number): readonly T[] {
+  if (from === to) {
+    return items;
+  }
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 export default function applyTodoCardDrag(input: ApplyTodoCardDragInput): readonly TodoCardSortItem[] | undefined {
   const {cards, activeId, overId, columnIds} = input;
   if (activeId === overId) {
@@ -36,12 +46,22 @@ export default function applyTodoCardDrag(input: ApplyTodoCardDragInput): readon
     return undefined;
   }
   const dest = destColumnId(overId, columnIds, cards);
-  const without = cards.filter((c) => c.id !== activeId);
-  const destCards = without.filter((c) => c.columnId === dest);
-  const rest = without.filter((c) => c.columnId !== dest);
-  const overIndex = destCards.findIndex((c) => c.id === overId);
-  const insertAt = overIndex >= 0 ? overIndex : destCards.length;
-  const destNext = [...destCards.slice(0, insertAt), {id: active.id, columnId: dest}, ...destCards.slice(insertAt)];
+  const withoutActive = cards.filter((c) => c.id !== activeId);
+  const destColumnCards = cards.filter((c) => c.columnId === dest);
+  const activeIndexInDest = destColumnCards.findIndex((c) => c.id === activeId);
+  const overCardIndexInDest = columnIds.includes(overId) ? -1 : destColumnCards.findIndex((c) => c.id === overId);
+
+  const destNext =
+    active.columnId === dest && activeIndexInDest >= 0 && overCardIndexInDest >= 0
+      ? moveItem(destColumnCards, activeIndexInDest, overCardIndexInDest)
+      : (() => {
+          const destCards = withoutActive.filter((c) => c.columnId === dest);
+          const insertAt = destCards.findIndex((c) => c.id === overId);
+          const at = insertAt >= 0 ? insertAt : destCards.length;
+          return [...destCards.slice(0, at), {id: active.id, columnId: dest}, ...destCards.slice(at)];
+        })();
+
+  const rest = withoutActive.filter((c) => c.columnId !== dest);
   const next = [...rest, ...destNext];
   const same = next.every(
     (item, index) => item.id === cards[index]?.id && item.columnId === cards[index]?.columnId,
