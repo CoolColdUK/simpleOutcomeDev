@@ -28,9 +28,12 @@ import {
   tpTagsFromLocationNotes,
   tpTravelCardImportantHint,
   tpVisibleTripDayChips,
+  tpDayCalendarBlocks,
   type PodRole,
+  type TpDayCalendarActionInput,
   type TpTimelinePin,
 } from '@so/model';
+import TripDayCalendarView from '@/components/tp/TripDayCalendarView';
 import TripActivityActionDetails from '@/components/tp/TripActivityActionDetails';
 import TripDayActionCardHeader from '@/components/tp/TripDayActionCardHeader';
 import TripTravelActionDetails from '@/components/tp/TripTravelActionDetails';
@@ -229,6 +232,52 @@ export default function TripPlanningBoard({podId, podRole, isSpaceOwner}: TripPl
       travels,
     });
   }, [data, selectedDay, trip]);
+
+  const dayCalendarBlocks = useMemo(() => {
+    if (data === undefined || trip === undefined || selectedDay === undefined) {
+      return [];
+    }
+    const seen = new Set<string>();
+    const calendarActions: TpDayCalendarActionInput[] = [];
+    timeline.forEach((entry) => {
+      if (seen.has(entry.actionId)) {
+        return;
+      }
+      seen.add(entry.actionId);
+      const action = data.actions.find((a) => a.id === entry.actionId);
+      if (action === undefined) {
+        return;
+      }
+      const routeId = action.selectedRouteId ?? data.routes.find((r) => r.actionId === action.id && r.isSelected)?.id;
+      const routeTransports = data.transports.filter((t) => t.routeId === routeId);
+      const travelDepartAt = routeTransports.map((t) => t.departAt).filter((x): x is string => x !== undefined).sort()[0];
+      const travelArriveAt = routeTransports
+        .map((t) => t.arriveAt)
+        .filter((x): x is string => x !== undefined)
+        .sort()
+        .reverse()[0];
+      calendarActions.push({
+        actionId: action.id,
+        kind: action.kind,
+        title: action.title,
+        sortOrder: entry.sortOrder,
+        startTime: action.startTime,
+        endTime: action.endTime,
+        durationMinutes: action.durationMinutes,
+        checkInAt: action.checkInAt,
+        checkOutAt: action.checkOutAt,
+        checkInTimezone: action.checkInTimezone,
+        checkOutTimezone: action.checkOutTimezone,
+        travelDepartAt,
+        travelArriveAt,
+      });
+    });
+    return tpDayCalendarBlocks({
+      calendarDate: selectedDay.calendarDate,
+      tripTimezone: trip.timezone,
+      actions: calendarActions,
+    });
+  }, [data, selectedDay, timeline, trip]);
 
   const budgetTotal = useMemo(() => {
     if (data === undefined) {
@@ -563,6 +612,16 @@ export default function TripPlanningBoard({podId, podRole, isSpaceOwner}: TripPl
             tripLocked={tripLocked}
             onSaved={onEditorSaved}
             onError={onEditorError}
+          />
+          <TripDayCalendarView
+            key={`${selectedDay.id}-calendar`}
+            calendarDate={selectedDay.calendarDate}
+            blocks={dayCalendarBlocks}
+            actionKindColors={data.settings?.actionKindColors}
+            onSelectAction={(actionId) => {
+              setExpandedActionId(actionId);
+              setExpandedStayPin('flow');
+            }}
           />
           {showDayImportantInfo ? (
             <TripTpCollapsible

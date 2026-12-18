@@ -13,6 +13,12 @@ export {default as tpBudgetRollup} from './tpBudgetRollup';
 export {default as tpDayIntervalUtc} from './tpDayIntervalUtc';
 export {default as tpDayTimelineEntries} from './tpDayTimelineEntries';
 export type {TpTimelineDisplayMode} from './tpDayTimelineEntries';
+export {default as tpDayCalendarBlocks, formatTpDayCalendarMinutes} from './tpDayCalendarBlocks';
+export type {
+  TpDayCalendarActionInput,
+  TpDayCalendarBlock,
+  TpDayCalendarPlacement,
+} from './tpDayCalendarBlocks';
 export type {TpTimelinePin} from './tpStayTimelinePinsForDay';
 export {default as tpStayTimelinePinsForDay} from './tpStayTimelinePinsForDay';
 export {default as tpTripDayIsPast} from './tpTripDayIsPast';
