@@ -31,7 +31,11 @@ function moveItem<T>(items: readonly T[], from: number, to: number): readonly T[
     return items;
   }
   const next = [...items];
-  const [moved] = next.splice(from, 1);
+  const removed = next.splice(from, 1);
+  const moved = removed[0];
+  if (moved === undefined) {
+    return items;
+  }
   next.splice(to, 0, moved);
   return next;
 }
