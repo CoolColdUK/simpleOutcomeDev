@@ -48,7 +48,10 @@ import useTodoPodSingleListMode from '@/lib/todo/useTodoPodSingleListMode';
 import listStorageTodoCardIconSignedUrls from '@/lib/api/storage/listStorageTodoCardIconSignedUrls';
 import todoCardIconUrl from '@/lib/todo/todoCardIconUrl';
 import listTodoCardsChangedByReorder from '@/lib/todo/listTodoCardsChangedByReorder';
-import {normalizeTodoCardDragOverId} from '@/lib/todo/todoColumnLaneDroppable';
+import {
+  isTodoColumnLaneOrColumnDropTarget,
+  normalizeTodoCardDragOverId,
+} from '@/lib/todo/todoColumnLaneDroppable';
 import TodoListBoardColumnLanesOverlay from '@/components/todo/TodoListBoardColumnLanesOverlay';
 
 export interface TodoListBoardProps {
@@ -75,12 +78,14 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
   const columnsBeforeDrag = useRef<readonly DbTodoColumn[]>([]);
   const cardsRef = useRef(cards);
   const columnsRef = useRef(columns);
+  const cardDropHighlightRef = useRef<string | undefined>(undefined);
   const sensors = useSensors(
     useSensor(MouseSensor, {activationConstraint: {distance: 8}}),
     useSensor(TouchSensor, {activationConstraint: {delay: 200, tolerance: 8}}),
   );
   const manageCols = canManageTodoColumns(podRole, isSpaceOwner);
   const columnIds = useMemo(() => columns.map((c) => c.id), [columns]);
+  const columnIdsRef = useRef(columnIds);
   const collisionDetection = useMemo(
     () => createTodoBoardCollisionDetection(() => dragType, () => columnIds),
     [columnIds, dragType],
@@ -126,6 +131,10 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
     columnsRef.current = columns;
   }, [columns]);
 
+  useEffect(() => {
+    columnIdsRef.current = columnIds;
+  }, [columnIds]);
+
   const columnIdForCardDropTarget = (overId: string): string | undefined => {
     const normalized = normalizeTodoCardDragOverId(overId);
     if (normalized === TODO_ARCHIVE_COLUMN_ID) {
@@ -149,6 +158,7 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
     setDragType(typeof type === 'string' ? type : undefined);
     if (type === 'card') {
       setActiveCardId(String(event.active.id));
+      cardDropHighlightRef.current = undefined;
       setCardDropHighlightColumnId(undefined);
       cardsBeforeDrag.current = cards;
     }
@@ -162,34 +172,26 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
     if (overId === undefined) {
       return;
     }
-    if (event.active.data.current?.type === 'column') {
-      const activeColumnId = String(event.active.id);
-      setColumns((prev) => {
-        const overColumnId = destTodoColumnId(String(overId), prev, cardsRef.current);
-        if (overColumnId === undefined) {
-          return prev;
-        }
-        const from = prev.findIndex((c) => c.id === activeColumnId);
-        const to = prev.findIndex((c) => c.id === overColumnId);
-        if (from < 0 || to < 0 || from === to) {
-          return prev;
-        }
-        return arrayMove([...prev], from, to);
-      });
-      return;
-    }
     if (event.active.data.current?.type !== 'card') {
       return;
     }
     const cardId = String(event.active.id);
-    const dropOverId = normalizeTodoCardDragOverId(String(overId));
-    setCardDropHighlightColumnId(columnIdForCardDropTarget(dropOverId));
+    const rawOverId = String(overId);
+    const dropOverId = normalizeTodoCardDragOverId(rawOverId);
+    const highlightColumnId = columnIdForCardDropTarget(dropOverId);
+    if (cardDropHighlightRef.current !== highlightColumnId) {
+      cardDropHighlightRef.current = highlightColumnId;
+      setCardDropHighlightColumnId(highlightColumnId);
+    }
+    if (isTodoColumnLaneOrColumnDropTarget(rawOverId, columnIdsRef.current)) {
+      return;
+    }
     setCards((prev) => {
       const next = applyTodoCardDrag({
         cards: prev,
         activeId: cardId,
         overId: dropOverId,
-        columnIds,
+        columnIds: columnIdsRef.current,
       });
       if (next === undefined) {
         return prev;
@@ -236,10 +238,22 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
       return;
     }
     if (type === 'column') {
-      const orderedColumns = columnsRef.current;
-      const ids = orderedColumns.map((c) => c.id);
+      const base = columnsBeforeDrag.current;
+      const activeColumnId = String(event.active.id);
+      const overColumnId = destTodoColumnId(String(overId), base, cardsRef.current);
+      if (overColumnId === undefined) {
+        setColumns(base);
+        return;
+      }
+      const from = base.findIndex((c) => c.id === activeColumnId);
+      const to = base.findIndex((c) => c.id === overColumnId);
+      if (from < 0 || to < 0 || from === to) {
+        setColumns(base);
+        return;
+      }
+      const orderedColumns = arrayMove([...base], from, to);
       setColumns(orderedColumns);
-      await reorderDbTodoColumns(ids);
+      await reorderDbTodoColumns(orderedColumns.map((c) => c.id));
       return;
     }
     const cardId = String(event.active.id);
@@ -248,7 +262,7 @@ export default function TodoListBoard({podId, userId, members, podRole, isSpaceO
       cards: latest,
       activeId: cardId,
       overId: normalizeTodoCardDragOverId(String(overId)),
-      columnIds,
+      columnIds: columnIdsRef.current,
     });
     const ordered = nextItems === undefined ? latest : mergeTodoCardSort(latest, nextItems);
     setCards(ordered);

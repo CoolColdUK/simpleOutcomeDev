@@ -12,6 +12,8 @@ export interface TodoListBoardColumnLanesOverlayProps {
   readonly showArchiveLane: boolean;
 }
 
+const LANE_MIN_WIDTH = '7.5rem';
+
 export default function TodoListBoardColumnLanesOverlay({
   columns,
   highlightColumnId,
@@ -21,32 +23,37 @@ export default function TodoListBoardColumnLanesOverlay({
     <Box
       className="no-print"
       position="fixed"
-      inset={0}
+      left={0}
+      right={0}
+      bottom={0}
       zIndex={40}
+      px={3}
+      pb={3}
+      pt={4}
       pointerEvents="none"
-      aria-hidden={false}
+      bgGradient="linear(to-t, bg/95, bg/70, transparent)"
     >
-      <HStack gap={0} align="stretch" h="100%" w="100%">
-        {columns.map((column) => (
-          <TodoListBoardColumnLane
-            key={column.id}
-            droppableId={todoColumnLaneDroppableId(column.id)}
-            label={column.title}
-            active={highlightColumnId === column.id}
-          />
-        ))}
-        {showArchiveLane ? (
-          <TodoListBoardColumnLane
-            droppableId={todoColumnLaneDroppableId(TODO_ARCHIVE_COLUMN_ID)}
-            label="Archive"
-            active={highlightColumnId === TODO_ARCHIVE_COLUMN_ID}
-          />
-        ) : null}
-      </HStack>
-      <Box position="fixed" left={0} right={0} bottom={4} pointerEvents="none" px={4}>
-        <Text fontSize="sm" color="fg.muted" textAlign="center" textShadow="0 0 8px var(--chakra-colors-bg)">
-          Slide left or right into a column to move the card
-        </Text>
+      <Text fontSize="xs" color="fg.muted" textAlign="center" mb={2} pointerEvents="none">
+        Drop on a column below · scroll for more columns
+      </Text>
+      <Box overflowX="auto" overflowY="hidden" pointerEvents="auto" pb={1} css={{WebkitOverflowScrolling: 'touch'}}>
+        <HStack gap={2} align="stretch" w="max-content" minW="100%" px={1}>
+          {columns.map((column) => (
+            <TodoListBoardColumnLane
+              key={column.id}
+              droppableId={todoColumnLaneDroppableId(column.id)}
+              label={column.title}
+              active={highlightColumnId === column.id}
+            />
+          ))}
+          {showArchiveLane ? (
+            <TodoListBoardColumnLane
+              droppableId={todoColumnLaneDroppableId(TODO_ARCHIVE_COLUMN_ID)}
+              label="Archive"
+              active={highlightColumnId === TODO_ARCHIVE_COLUMN_ID}
+            />
+          ) : null}
+        </HStack>
       </Box>
     </Box>
   );
@@ -59,37 +66,29 @@ interface TodoListBoardColumnLaneProps {
 }
 
 function TodoListBoardColumnLane({droppableId, label, active}: TodoListBoardColumnLaneProps) {
-  const {setNodeRef, isOver} = useDroppable({id: droppableId});
-  const highlighted = active || isOver;
+  const {setNodeRef} = useDroppable({id: droppableId});
 
   return (
     <Box
       ref={setNodeRef}
-      flex="1"
-      minW={0}
-      h="100%"
-      pointerEvents="auto"
-      borderRightWidth="1px"
-      borderColor={highlighted ? 'colorPalette.solid' : 'whiteAlpha.300'}
-      bg={highlighted ? 'colorPalette.emphasized' : 'bg'}
-      opacity={highlighted ? 0.28 : 0.12}
+      flexShrink={0}
+      minW={LANE_MIN_WIDTH}
+      maxW="10rem"
+      minH="4.5rem"
+      borderWidth="2px"
+      borderStyle="dashed"
+      borderColor={active ? 'colorPalette.solid' : 'border.emphasized'}
+      borderRadius="md"
+      bg={active ? 'colorPalette.subtle' : 'bg.paper'}
+      opacity={active ? 1 : 0.88}
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      px={2}
+      py={2}
       colorPalette="brand"
-      transition="opacity 0.12s, background 0.12s"
-      position="relative"
     >
-      <Text
-        position="absolute"
-        top={3}
-        left={0}
-        right={0}
-        px={2}
-        fontSize="sm"
-        fontWeight="bold"
-        textAlign="center"
-        lineClamp={3}
-        pointerEvents="none"
-        opacity={highlighted ? 1 : 0.85}
-      >
+      <Text fontSize="sm" fontWeight="semibold" textAlign="center" lineClamp={3}>
         {label}
       </Text>
     </Box>

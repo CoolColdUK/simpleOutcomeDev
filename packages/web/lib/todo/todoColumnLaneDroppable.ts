@@ -1,3 +1,5 @@
+import {TODO_ARCHIVE_COLUMN_ID} from '@so/model';
+
 const TODO_COLUMN_LANE_PREFIX = 'todo-column-lane:';
 
 export function todoColumnLaneDroppableId(columnOrArchiveId: string): string {
@@ -18,4 +20,15 @@ export function isTodoColumnLaneDroppableId(id: string): boolean {
 
 export function normalizeTodoCardDragOverId(overId: string): string {
   return parseTodoColumnLaneDroppableId(overId) ?? overId;
+}
+
+export function isTodoColumnLaneOrColumnDropTarget(overId: string, columnIds: readonly string[]): boolean {
+  if (isTodoColumnLaneDroppableId(overId)) {
+    return true;
+  }
+  const normalized = normalizeTodoCardDragOverId(overId);
+  if (normalized === TODO_ARCHIVE_COLUMN_ID) {
+    return true;
+  }
+  return columnIds.includes(normalized);
 }
