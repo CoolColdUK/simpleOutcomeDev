@@ -9,6 +9,7 @@ import TodoCardIconThumb from '@/components/todo/TodoCardIconThumb';
 export interface TodoListBoardCardPreviewProps {
   readonly card: DbTodoCard;
   readonly columnTitle: string | undefined;
+  readonly dropTargetColumnTitle: string | undefined;
   readonly assigneeLabel: string | undefined;
   readonly iconUrl: string | undefined;
 }
@@ -16,9 +17,12 @@ export interface TodoListBoardCardPreviewProps {
 export default function TodoListBoardCardPreview({
   card,
   columnTitle,
+  dropTargetColumnTitle,
   assigneeLabel,
   iconUrl,
 }: TodoListBoardCardPreviewProps) {
+  const statusLabel = todoCardStatusLabel(dropTargetColumnTitle ?? columnTitle);
+
   return (
     <Box
       borderWidth="1px"
@@ -35,8 +39,13 @@ export default function TodoListBoardCardPreview({
         <Text fontWeight="semibold" textDecoration={card.completedAt !== undefined ? 'line-through' : undefined}>
           {card.title}
         </Text>
+        {dropTargetColumnTitle !== undefined && dropTargetColumnTitle !== columnTitle ? (
+          <Badge size="sm" colorPalette="brand" variant="solid" w="fit-content">
+            Moving to {dropTargetColumnTitle}
+          </Badge>
+        ) : null}
         <Text fontSize="xs" color="fg.muted">
-          {todoCardStatusLabel(columnTitle)}
+          {statusLabel}
         </Text>
         {formatTodoDueAt(card.dueAt) !== undefined ? <Text fontSize="xs">{formatTodoDueAt(card.dueAt)}</Text> : null}
         {assigneeLabel !== undefined ? <Text fontSize="xs">{assigneeLabel}</Text> : null}
